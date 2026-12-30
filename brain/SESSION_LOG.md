@@ -25,3 +25,9 @@
 - Rewrote the README, pinned Node 26, ignored `context/notes/`. A clean clone built without `.env.local`; 50 unit tests passed there.
 - Not pushed: the first 6 commits carry another name and email, and the user must decide first.
 - With the user's yes: changed author and committer of the first 6 commits to `anylastwish` (files, dates and messages unchanged), created the private GitHub repo and pushed `main`. A backup branch stays on this computer only; never push it.
+
+## 2026-12-31: engine connected, new computer
+- Project moved to a new computer from a zip. The uncommitted work (engine connected to the page, Word download) was checked for secrets, committed on `connect-engine` and pushed. `main` was not touched.
+- Compared the code with the user's list. Two small gaps fixed: rejected items were missing from the download window, and a word was missing in the confidentiality notice.
+- 69 unit tests, lint, types and build passed. Browser tests with real AI: sample to Word file, pasted text, own Word file, accept, edit, reject, undo, cancel, retry. Bad files and the daily limit were tested with a fake Google server. The Word files were opened in Microsoft Word.
+- First sample run was incomplete (Google busy, clauses 1 to 4 yellow); the second was complete. Found bug 11, still open.

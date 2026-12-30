@@ -1,16 +1,15 @@
 # How the system works now
 
-The landing page (`/`) is finished. The review page (`/review`) works for the sample contract with **hand-written example data**. The AI engine works from the command line but is not connected to the page. Uploads and pasted text stop at "Live review is not connected yet"; no Word download yet.
+The landing page (`/`) and the review page (`/review`) are finished. The review page runs the real AI engine for a `.docx`, pasted text or the sample (`/review?sample=1`).
 
-- `/review?sample=1` opens the sample. `src/data/exampleReview.ts` holds the example, and only the sample may show it.
-- `src/lib/reviewTypes.ts`: the shape the engine must return. `src/lib/liveReview.ts`: the one place to connect it, including step-by-step progress.
-- `src/lib/decisions.ts`: decisions, counts, filters, change summary. Decisions live in memory only.
-- `src/components/review/`: the screens. In development, `/review?preview=working` and `?preview=error` show screens the engine will reach later.
-- `src/lib/ai.ts`: the only file that talks to Google Gemini. Agents call `askAi` with instructions, an answer schema and tools. It spaces requests, retries, and turns errors into clear messages. Only the engine calls it.
-- `npm test`: checks the example data, the logic, and `ai.ts` against a fake Google server. `npm run ai:check`: one small real call.
-
-- Shared colours and type: `src/app/globals.css`. Shared header, footer, buttons, sections and review labels: `src/components/ui/`.
-- Rules: `src/data/playbook.ts`, one source for the pages and the engine.
+- `src/app/api/review/route.ts`: the only server route. Checks the input (`lib/readInput.ts`), the visitor limits (`lib/reviewLimiter.ts`), runs the engine and streams real progress, one JSON object per line. Cancel stops the engine.
+- `src/lib/liveReview.ts`: the browser side of that route. `only` retries single clauses.
+- `src/lib/decisions.ts`: decisions, counts, retry merge, change summary. Decisions live in memory only.
+- `src/lib/docx.ts`: reads and edits Word files. `lib/textEdits.ts`: word-by-word changes, so two fixes in one clause fit together; changes to the same words are refused. `lib/exportContract.ts`: makes the Word file in the browser, reads it back and compares before giving it out.
+- `src/data/savedSample.json`: one real earlier run, offered only for the sample. Made with `scripts/save-sample.mjs`.
+- `src/lib/ai.ts`: the only file that talks to Google Gemini. Spaces requests, retries, and turns errors into clear messages.
+- `npm test`: 69 tests, no key needed. `npm run ai:check`: one small real call.
+- Colours and type: `src/app/globals.css`. Shared parts: `src/components/ui/`. Review screens: `src/components/review/`. Rules: `src/data/playbook.ts`, one source for pages and engine.
 
 App name and tagline come from `src/lib/config.ts`.
 
@@ -25,7 +24,7 @@ App name and tagline come from `src/lib/config.ts`.
 | 4. Redline | AI agent 2 | `agents/redliner.ts` | Fixes clear breaches only. Governing law gets a draft with a placeholder |
 | 5. Check | AI agent 3 | `agents/checker.ts` | Sees only original, new wording and rule. Judges if the breach is really clear, and tests each requirement of the rule. One retry |
 | 6. Decide | Code | `pipeline/decision.ts` | Red, yellow or green, with the checks behind it |
-| 7. Approve | Human | review page | Not connected yet |
+| 7. Approve | Human | review page | Accept, edit, reject, keep or mark for legal, then download |
 
 - **Red needs all of:** a clear rule that was looked up, "broken" according to two separate AI agents, a real quote that appears once, and new wording that passed the Checker.
 - **Green needs all of:** an answer for the clause, no finding, every topic looked up, no rule word in the text that the AI ignored, and no harmful vendor gain left without a finding. Liability is never green.

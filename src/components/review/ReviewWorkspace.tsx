@@ -410,6 +410,7 @@ export function ReviewWorkspace({
         <DownloadDialog
           undecided={undecided}
           forLegal={items.filter(({ finding }) => decisions[finding.id]?.kind === "legal")}
+          rejected={items.filter(({ finding }) => ["rejected", "kept"].includes(decisions[finding.id]?.kind ?? ""))}
           changes={changes}
           clauses={result.clauses.map((clause) => ({ clause, edits: clauseEdits(clause.text, clause, decisions) }))}
           error={downloadError}

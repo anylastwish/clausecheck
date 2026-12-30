@@ -11,39 +11,45 @@ ClauseCheck is an AI contract redlining assistant with human review. It compares
 | Part | State |
 |---|---|
 | Landing page | Works |
-| Review page (`/review`) | Works for one sample contract, with **hand-written example data**. It does not show live AI results |
-| AI review engine | Finished. Works from the command line, but is **not connected to the review page yet** |
-| Reviewing your own contract on the website | Being built. Uploads and pasted text say "Live review is not connected yet" |
-| Word download | Not built yet |
+| Review page (`/review`) | Works with live AI for the sample contract, a `.docx` file or pasted text |
+| Decisions | Accept, edit, reject, keep, mark for legal, undo |
+| Word download | Works. Accepted and edited wording goes in, everything else keeps the original wording |
+| When the AI is busy | Unchecked clauses turn yellow and can be retried. The sample contract also has a saved result, labelled "Saved example, not a live result" |
 
 ## How it is designed
 
-| Step | Done by | Built? |
-|---|---|---|
-| 1. Split the contract into clauses | Code | Yes, command line |
-| 2. **Reviewer** looks up the rules and reports problems | AI | Yes, command line |
-| 3. Check that every quote is really in the contract | Code | Yes, command line |
-| 4. **Redliner** writes the smallest change that meets the rule | AI | Yes, command line |
-| 5. **Checker** tests the new wording in a separate call | AI | Yes, command line |
-| 6. Decide the label | Code, never the AI | Yes, command line |
-| 7. Accept, edit or reject | A person | Screens built with example data; connection to the engine is planned |
+| Step | Done by |
+|---|---|
+| 1. Split the contract into clauses | Code |
+| 2. **Reviewer** looks up the rules and reports problems | AI |
+| 3. Check that every quote is really in the contract | Code |
+| 4. **Redliner** writes the smallest change that meets the rule | AI |
+| 5. **Checker** tests the new wording in a separate call | AI |
+| 6. Decide the label | Code, never the AI |
+| 7. Accept, edit or reject | A person |
+| 8. Make the Word file, then read it back and compare | Code, in the browser |
 
 Labels:
 - **Breaks a rule** (red): the rule is clear, the quote is real, and the new wording passed the check.
 - **Needs your decision** (yellow): anything unclear, not covered by a rule, or not fully checked.
 - **No issue found** (green): the clause was fully checked and nothing was found.
 
-Known limits: the AI service is sometimes overloaded, and clauses it could not check are then marked yellow. The AI can suggest clumsy wording, so a person must read every suggestion. Missing clauses are not flagged.
+## Limits
+- The free AI service is sometimes overloaded. Clauses it could not check are marked yellow, never green.
+- The AI can suggest clumsy wording, so a person must read every suggestion. Once it wrote the company's name where the contract says "Customer".
+- Missing clauses are not flagged. Text boxes, footnotes and endnotes in a Word file are not checked, and the page says so.
+- One `.docx` up to 4 MB, or 50,000 characters. Clauses need numbers or clear headings.
+- One running review and 10 reviews per hour for each visitor, 2 reviews at once in total. This count lives in one server's memory, so on a host with several servers it is only basic protection.
+- Decisions are kept in the open page only. Closing it loses them.
 
 ## Tech stack
-Next.js (App Router), React, TypeScript, Tailwind CSS, Zod, and the Google Gemini API.
+Next.js (App Router), React, TypeScript, Tailwind CSS, Zod, fflate and xmldom (Word files), and the Google Gemini API.
 
 ## Run it on your computer
 1. Install [Node.js](https://nodejs.org) 26.
 2. Run `npm ci`.
-3. Run `npm run dev` and open http://localhost:3000.
-
-The website needs no API key today. The command-line engine does: copy `.env.example` to `.env.local` and fill in the values.
+3. Copy `.env.example` to `.env.local` and fill in the values. Without a key the pages open, but a live review gives a clear error.
+4. Run `npm run dev` and open http://localhost:3000.
 
 | Environment variable | Used for |
 |---|---|
@@ -63,12 +69,13 @@ The website needs no API key today. The command-line engine does: copy `.env.exa
 - `src/agents/`: the three AI agents
 - `src/pipeline/`: splitting, quote check, decision step, and the runner
 - `src/tools/`: the rule lookup tool
-- `src/data/`: the 7 rules and the example data
-- `src/lib/`: the AI connection and shared logic
+- `src/data/`: the 7 rules and the saved sample result
+- `src/app/api/review/`: the one server route. It streams real progress
+- `src/lib/`: the AI connection, Word files and shared logic
 - `public/sample/`: the sample contract
 - `scripts/`, `tests/`: commands and tests
 - `brain/`: project notes, decisions and bugs (development only)
 - `context/`: private reference files, kept off GitHub
 
 ## Privacy
-The engine uses the free tier of the Google Gemini API. Google may use free-tier content to improve its products, and people may read it, so **do not use confidential contracts**. Google's terms do not allow free-tier apps for users in the EEA, Switzerland or the UK.
+The app does not store or log contracts. The Word file is made in your browser. The engine uses the free tier of the Google Gemini API. Google may use free-tier content to improve its products, and people may read it, so **do not use confidential contracts**. Google's terms do not allow free-tier apps for users in the EEA, Switzerland or the UK.

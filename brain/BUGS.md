@@ -69,3 +69,9 @@ Format: symptom, cause, fix, lesson.
 - **The first fix caused a new problem:** the Checker wrote "terminate upon 7 days' notice" and still answered `originalClearlyBreaks: false`, so clear breaches turned yellow in 2 of 3 sample runs. A true/false answer was easy to mix up. Named choices ("breaks-rule", "follows-rule", "too-vague-to-say") solved it.
 - **Proof:** vague contract 7 of 7 yellow in two runs; the clear sample breaches are red again.
 - **Lesson:** rerun everything after a fix. And give an AI named choices instead of true/false.
+
+## 11. Suggestion used the company's name instead of "Customer" (engine, 2026-12-31, OPEN)
+- **Symptom:** in one of two real browser runs, the clause 5 suggestion said "shall be owned by Zycus". The contract calls that party "Customer". The other run was right.
+- **Cause:** the rulebook names Zycus. The Redliner is told to use the contract's own names but did not, and the Checker is told that both names mean the same party, so it passed.
+- **Fix:** not fixed yet. Idea: code refuses new wording with a party name that the original passage does not have.
+- **Lesson:** an instruction to the AI is not a guarantee. A simple check in code is.

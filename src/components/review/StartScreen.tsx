@@ -67,8 +67,9 @@ export function StartScreen({
         <div className="mt-6 rounded-xl border border-foreground bg-white p-4">
           <p className="font-semibold">Do not upload confidential contracts.</p>
           <p className="mt-1">
-            Your contract text is sent to Google Gemini. This demo its free tier, so Google may use the text to improve its products, and people at Google may read
-            it. This app does not store it.
+            Your contract text is sent to Google Gemini. This demo uses its free tier, so
+            Google may use the text to improve its products, and people at Google may read it. This app does
+            not store it.
           </p>
         </div>
 

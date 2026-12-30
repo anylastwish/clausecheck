@@ -40,6 +40,7 @@ function ItemList({ title, items, onOpenClause }: { title: string; items: Item[]
 export function DownloadDialog({
   undecided,
   forLegal,
+  rejected,
   changes,
   clauses,
   error,
@@ -50,6 +51,8 @@ export function DownloadDialog({
 }: {
   undecided: Item[];
   forLegal: Item[];
+  /** Rejected suggestions, and yellow items where the user kept the original. */
+  rejected: Item[];
   changes: number;
   clauses: { clause: Clause; edits: ClauseEdits }[];
   error: string | null;
@@ -97,9 +100,10 @@ export function DownloadDialog({
 
         <ItemList title="Not decided, original wording stays" items={undecided} onOpenClause={onOpenClause} />
         <ItemList title="Waiting for legal, original wording stays" items={forLegal} onOpenClause={onOpenClause} />
-        {undecided.length + forLegal.length > 0 && (
+        <ItemList title="Rejected or kept by you, original wording stays" items={rejected} onOpenClause={onOpenClause} />
+        {undecided.length + forLegal.length + rejected.length > 0 && (
           <p className="mt-3 text-sm text-app-muted">
-            These open points are not written in the Word file. You find them in the change summary.
+            These points are not written in the Word file. You find them in the change summary.
           </p>
         )}
 

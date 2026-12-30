@@ -3,7 +3,7 @@
 | Decision | Why |
 |---|---|
 | Code checks that the Reviewer called `lookup_rules`; retry once, then yellow | Gemini can be forced to call a tool, but a code check is still the proof. Forcing it is built into `askAi` (`mustUseTool`) |
-| Revised Word file is a clean new document | Keeping original fonts, logos and tables does not fit the 3-hour scope |
+| An uploaded Word file is edited in place, so its look stays. Pasted text becomes a clean new Word file | Only the changed words are touched. Replaces the earlier plan of always making a new document |
 | Only clauses that exist are checked; missing clauses are not flagged, and the page will say so | Narrow and reliable scope |
 | Rule 1 (3-month cap) goes yellow | Written rule is a maximum, assignment notes read 12 months as a minimum |
 | Rule 7 goes yellow with draft wording marked as an assumption | Choosing a jurisdiction is a business decision |
@@ -23,7 +23,7 @@
 | Rejecting a red item says the original "still breaks the rule" | Rejecting a suggestion does not remove the risk |
 | Own wording cannot be saved while it has [brackets] | Stops an unfinished draft clause getting into a contract |
 | "Start over" clears this review; "New review" and other links out ask first | Decisions are not stored, so leaving loses them |
-| Change summary downloads as a real .txt file; the Word button only explains it is not ready | No fake files |
+| Change summary is a separate .txt file | Open points and notes must never end up inside the contract |
 | Limits: one .docx up to 4 MB, or 50,000 characters | Likely host limit is about 4.5 MB; confirm in Phases 2 and 6 |
 | **AI provider changed from Anthropic to Google Gemini, free tier** (2026-12-30) | User's decision: no cost. Price: daily limits, and Google may use the text, so no confidential contracts |
 | Model `gemini-3.5-flash-lite` (first choice was `gemini-3.8-flash`) | All three are stable, free, and support tools and structured output (Google docs, 2026-12-30). In real calls that day: 3.8 Flash was overloaded (503 or silence), 3.6 Flash took 84 s with one retry, 3.5 Flash-Lite took 10 s. A live demo needs the reliable one. It is a lighter model, so judge its accuracy in the Phase 2 tests; `AI_MODEL` switches it |
@@ -37,5 +37,9 @@
 | Red needs the Checker to agree that the original clearly breaks the rule | The Reviewer alone called vague wording a clear breach (bug 10) |
 | Two findings on one rule in one clause are merged | Accepting both fixes would add the same wording twice (bug 8) |
 | Liability is always yellow, also at 12 months | The rule is ambiguous: it sets only a maximum and does not say whose liability |
-| The app shows "could not be checked" for a skipped clause and does not ask again | Saves quota and time; yellow is safe |
+| A clause that could not be checked is yellow, and the user can press "Retry unchecked clauses" | Saves quota: only those clauses run again. Clauses the user already decided on are left alone |
 | Time limit 240 s per review | Vercel's free plan stops at 300 s (docs checked 2026-12-30) |
+| The Word file is made in the browser and compared with the expected text before download | The contract is not sent again, and a wrong file is never given out |
+| Two changes to the same words are refused, not guessed | The user must choose |
+| The download window also lists rejected and kept items | The user asked for all items that keep the original wording to be listed separately |
+| Limits: 1 running review and 10 per hour per visitor, 2 at once in total, kept in memory | Basic protection of the free quota without a database |
