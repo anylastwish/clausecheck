@@ -24,3 +24,4 @@
 - Scanned all files and history: no key, Word file, reference image or copied answer-key text. New commits use the noreply address of `anylastwish`.
 - Rewrote the README, pinned Node 26, ignored `context/notes/`. A clean clone built without `.env.local`; 50 unit tests passed there.
 - Not pushed: the first 6 commits carry another name and email, and the user must decide first.
+- With the user's yes: changed author and committer of the first 6 commits to `anylastwish` (files, dates and messages unchanged), created the private GitHub repo and pushed `main`. A backup branch stays on this computer only; never push it.
