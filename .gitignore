@@ -47,6 +47,9 @@ next-env.d.ts
 # Design references may be other people's work: keep off GitHub
 /context/design/*
 /context/images/*
+
+# Private notes: keep off GitHub
+/context/notes/*
 !/context/**/.gitkeep
 
 # Results of real AI test runs
