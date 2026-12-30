@@ -39,3 +39,33 @@ Format: symptom, cause, fix, lesson.
 - **Fix:** `src/lib/ai.ts` remembers the questions. After a round with nothing new, the model may not use tools and must answer.
 - **Checked:** a fake-server test repeats the question on purpose. Three later real calls used 2 requests each, but the AI did not repeat itself in them.
 - **Lesson:** log the number of requests, not only the answer. A correct answer can still be wasteful.
+
+## 7. The Checker approved a fix that met only half the rule (engine, 2026-12-30)
+- **Symptom:** first real run, clause 1 renewal. The rule asks for 30 days' notice AND cancelling without penalty. The new wording only changed 10 days to 30. The Checker said `ruleMet: true`: "The notice period is 30 days, which meets the 30-day minimum rule". Every test passed; reading the wording by eye showed it.
+- **Cause:** we asked one yes/no question about a rule with two parts.
+- **Fix:** the Checker lists each requirement and the exact words that meet it. Code adds them up (`passed` in `checker.ts`).
+- **Proof:** later runs: "must be cancellable without penalty: not stated", refused. The Redliner's second try added it and passed.
+- **Lesson:** make the AI show its evidence piece by piece, and let code do the adding up.
+
+## 8. One breach reported twice, and a refused wording passed on a second ask (engine, 2026-12-30)
+- **Symptom:** first real run, clause 4 had two red findings for one problem. Accepting both would have added Vendor's promise twice. Also, the Checker refused one wording ("making it one-sided"), then approved the very same wording on the retry.
+- **How we found it:** the saved step-by-step record showed two identical Redliner answers with opposite verdicts.
+- **Cause:** the two halves of the breach were fixed separately, and nothing stopped us from asking the same question again.
+- **Fix:** code merges findings on the same rule in one clause. Wording that comes back unchanged counts as failed.
+- **Proof:** one finding for clause 4 in every later run; unit tests for both.
+- **Lesson:** asking an AI again until it says yes is not a check.
+
+## 9. The AI noticed risks but did not report them (engine, 2026-12-30)
+- **Symptom:** in clause 5, "Vendor may use such data to improve its products" was never reported, even after the ownership fix. The damages exclusion in clause 3 and the 2% interest came and went between runs.
+- **How we found the cause:** more prompt text did not help. We made the AI list everything the vendor gains: the risks were on its list, but not in its findings. It also claimed that fixing ownership would remove the data use, which is false.
+- **Fix:** code turns every harmful gain without its own finding into a yellow one. The Checker, which reads the new wording, also reports any risk still left in it.
+- **Proof:** the data use was missed in all 9 earlier sample runs and found in all runs after the fix.
+- **Lesson:** do not trust the AI to remember to report. Make it list, then let code compare.
+
+## 10. Vague wording was marked red (engine, 2026-12-30)
+- **Symptom:** the vague test contract gave red for "allocated in line with industry practice" and "where appropriate, as Vendor may reasonably determine". Expected yellow.
+- **Cause:** only the Reviewer decided whether a breach was clear, and nobody questioned it.
+- **Fix:** the Checker judges the original wording too. Red needs both to agree.
+- **The first fix caused a new problem:** the Checker wrote "terminate upon 7 days' notice" and still answered `originalClearlyBreaks: false`, so clear breaches turned yellow in 2 of 3 sample runs. A true/false answer was easy to mix up. Named choices ("breaks-rule", "follows-rule", "too-vague-to-say") solved it.
+- **Proof:** vague contract 7 of 7 yellow in two runs; the clear sample breaches are red again.
+- **Lesson:** rerun everything after a fix. And give an AI named choices instead of true/false.

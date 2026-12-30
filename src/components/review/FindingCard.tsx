@@ -105,7 +105,7 @@ export function FindingCard({
       <dl className="mt-4 grid gap-3 text-[0.95rem]">
         <div>
           <dt className="text-sm font-medium text-app-muted">Rule</dt>
-          <dd>{rule ? `${rule.topic}: ${rule.plain}` : "No rule covers this wording."}</dd>
+          <dd>{rule ? `${rule.title}: ${rule.plain}` : "No rule covers this wording."}</dd>
         </div>
         {finding.escalateReason && (
           <div>

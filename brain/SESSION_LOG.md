@@ -13,3 +13,9 @@
 - Switched the planned AI from Anthropic to Google Gemini (free tier). Added `src/lib/ai.ts`, 12 tests with a fake server, `npm run ai:check`, and the "do not upload confidential contracts" notices. 20 unit tests, lint, types, build and browser tests run.
 - The real test call was not possible: `GEMINI_API_KEY` is empty.
 - Real Gemini calls made (key added by the user). `gemini-3.8-flash` was overloaded, so the model is now `gemini-3.5-flash-lite`; tool call and structured output confirmed. Fixed bugs 5 (long silent wait) and 6 (repeated tool questions). 23 unit tests, lint, types and build passed.
+
+## 2026-12-30: Phase 2, review engine
+- Built the splitter, lookup tool, three agents, quote check, decision step and runner. Command line only; the page is not connected.
+- Real tests found four engine bugs that unit tests could not (BUGS 7 to 10). All fixed and rerun.
+- Final version: sample 3 of 3 complete runs pass, vague all yellow, hidden instructions ignored, clean has no red, Checker 8 of 8. Two more runs were incomplete because Google was overloaded.
+- Next: connect the engine to the page, then the Word download.

@@ -31,3 +31,11 @@
 | Requests at least 6 seconds apart; 3 retries (5, 15, 35 s); no retry on the daily limit; only 1 retry when Google is silent, after 60 s | Google does not publish free limits per model. See the real ones at aistudio.google.com/rate-limit |
 | The SDK's own 4 hidden retries are switched off | They would ignore our spacing and use up the free quota |
 | Free tier is not for users in the EEA, Switzerland or the UK | Google's API terms. Matters for the public link in Phase 6 |
+| Answer schemas use Zod (one new library) | One definition tells the AI the format and checks the answer |
+| Clauses are reviewed in groups of 4 | Fewer calls than one per clause; each group still looks up its own rules |
+| Code double-checks "nothing found": rule words the AI ignored, rules not looked up, and harmful vendor gains without a finding all give yellow | The worst failure is a risky clause shown as green |
+| Red needs the Checker to agree that the original clearly breaks the rule | The Reviewer alone called vague wording a clear breach (bug 10) |
+| Two findings on one rule in one clause are merged | Accepting both fixes would add the same wording twice (bug 8) |
+| Liability is always yellow, also at 12 months | The rule is ambiguous: it sets only a maximum and does not say whose liability |
+| The app shows "could not be checked" for a skipped clause and does not ask again | Saves quota and time; yellow is safe |
+| Time limit 240 s per review | Vercel's free plan stops at 300 s (docs checked 2026-12-30) |

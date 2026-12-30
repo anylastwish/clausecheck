@@ -48,3 +48,6 @@ next-env.d.ts
 /context/design/*
 /context/images/*
 !/context/**/.gitkeep
+
+# Results of real AI test runs
+/.runs/

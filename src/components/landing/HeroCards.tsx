@@ -44,7 +44,7 @@ export function HeroCards() {
                 className={`absolute inset-x-3 top-12 -bottom-8 block rounded-t-sm bg-surface p-4 transition-transform duration-300 ease-out ${isOpen ? "-translate-y-8" : ""}`}
               >
                 <span className="block text-base leading-tight font-semibold tracking-tight">
-                  {rule.topic}
+                  {rule.title}
                 </span>
                 <span className="mt-3 grid">
                   <span

@@ -116,7 +116,7 @@ export default function HomePage() {
           <dl className="mt-10 border-b border-line">
             {playbookRules.map((rule) => (
               <div key={rule.id} className="grid gap-x-8 gap-y-1 border-t border-line py-5 sm:grid-cols-[11rem_1fr]">
-                <dt className="text-lg font-semibold tracking-tight">{rule.topic}</dt>
+                <dt className="text-lg font-semibold tracking-tight">{rule.title}</dt>
                 <dd className="max-w-xl text-muted sm:pt-0.5">{rule.plain}</dd>
               </div>
             ))}

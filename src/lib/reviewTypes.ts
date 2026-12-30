@@ -1,5 +1,8 @@
 import type { RuleId } from "@/data/playbook";
 
+/** One check behind a label. `passed` is null when the check did not apply. */
+export type LabelCheck = { name: string; passed: boolean | null; note: string };
+
 /** What the review engine returns. The example data uses exactly these types. */
 export type Finding = {
   id: string;
@@ -17,6 +20,10 @@ export type Finding = {
   suggestionNote: string | null;
   reason: string;
   whyLabel: string;
+  /** The checks behind the label. The hand-written example has none. */
+  checks?: LabelCheck[];
+  /** true when the clause could not be reviewed at all. */
+  couldNotCheck?: boolean;
 };
 
 export type Clause = {

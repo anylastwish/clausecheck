@@ -1,0 +1,19 @@
+SOFTWARE SUPPORT AGREEMENT
+
+This Software Support Agreement is made between Larkfield Systems Ltd. ("Vendor") and Zycus Inc. ("Customer").
+
+1. Term. This Agreement starts on 1 March 2027 and runs for 12 months. It renews for further periods of 12 months unless either party gives written notice of non-renewal at least 60 days before the end of the current term. Non-renewal carries no fee or penalty.
+
+2. Termination. Either party may terminate this Agreement for convenience by giving the other party at least 45 days' written notice.
+
+3. Fees. Customer shall pay each correct invoice within 45 days of receiving it.
+
+4. Liability. Each party's total liability under this Agreement shall not exceed the fees paid by Customer in the 12 months before the claim.
+
+5. Indemnity. Each party shall indemnify and hold harmless the other party against third-party claims caused by its own breach of this Agreement or its own negligence.
+
+6. Data. All data processed under this Agreement remains the property of Customer or, where applicable, its customers. Vendor may use it only to provide the services.
+
+7. Governing Law. This Agreement is governed by the laws of Singapore, which the parties have chosen as a neutral jurisdiction, and the courts of Singapore have jurisdiction.
+
+8. Confidentiality. Each party shall keep the other party's confidential information secret and use it only for this Agreement.

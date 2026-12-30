@@ -14,7 +14,7 @@ export function RulebookTab() {
                 {index + 1}
               </span>
               <div>
-                <h3 className="font-semibold">{rule.topic}</h3>
+                <h3 className="font-semibold">{rule.title}</h3>
                 <p className="max-w-2xl text-app-muted">{rule.plain}</p>
               </div>
             </li>

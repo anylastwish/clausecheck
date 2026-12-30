@@ -25,6 +25,14 @@ export type AiRequest<T> = {
   tools?: AiTool[];
   /** Forces at least one tool call before the answer. */
   mustUseTool?: boolean;
+  /** How much the model thinks before it answers. */
+  thinking?: "low" | "medium" | "high";
+  /** Stops the work, for example when a whole review runs out of time. */
+  signal?: AbortSignal;
+  /** Called for every request sent, retries included. */
+  onRequest?: () => void;
+  /** Called before a request is repeated, with the HTTP status if there was one. */
+  onRetry?: (status?: number) => void;
 };
 
 export type AiAnswer<T> = {
@@ -38,6 +46,7 @@ export type AiErrorCode =
   | "not-configured"
   | "daily-limit"
   | "busy"
+  | "out-of-time"
   | "bad-key"
   | "bad-answer"
   | "failed";
@@ -58,6 +67,11 @@ const errorTexts: Record<AiErrorCode, { title: string; message: string; canRetry
   busy: {
     title: "The AI service is busy",
     message: "Google Gemini is getting too many requests right now. Wait a minute, then try again.",
+    canRetry: true,
+  },
+  "out-of-time": {
+    title: "The review took too long",
+    message: "The time limit was reached before the AI answered. Try again, or use a shorter contract.",
     canRetry: true,
   },
   "bad-key": {
@@ -110,7 +124,19 @@ const defaults = {
 
 type Settings = typeof defaults & { apiKey?: string; model?: string; baseUrl?: string };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits, but stops at once when the signal fires. */
+function sleep(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (signal?.aborted || ms <= 0) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done);
+  });
+}
 
 /** Decides what a provider error means and whether trying again can help. */
 function readError(error: unknown): {
@@ -144,15 +170,17 @@ export function createAi(overrides: Partial<Settings> = {}) {
   let nextStart = 0;
 
   /** Every request, retries included, waits for its own slot. Works per server process. */
-  async function waitForSlot() {
+  async function waitForSlot(signal?: AbortSignal) {
     const start = Math.max(Date.now(), nextStart);
     nextStart = start + settings.minGapMs;
-    await sleep(start - Date.now());
+    await sleep(start - Date.now(), signal);
   }
 
   async function send(
     body: Omit<Interactions.CreateModelInteractionParamsNonStreaming, "model">,
     count: () => void,
+    signal?: AbortSignal,
+    onRetry?: (status?: number) => void,
   ) {
     const { apiKey, model } = settings;
     if (!apiKey || !model) throw new AiError("not-configured");
@@ -161,23 +189,30 @@ export function createAi(overrides: Partial<Settings> = {}) {
       ...(settings.baseUrl && { httpOptions: { baseUrl: settings.baseUrl } }),
     });
     for (let attempt = 0; ; attempt++) {
-      await waitForSlot();
+      await waitForSlot(signal);
+      if (signal?.aborted) throw new AiError("out-of-time");
       count();
+      const timeout = AbortSignal.timeout(settings.timeoutMs);
       try {
         return await client.interactions.create(
           // store: false, or Google keeps the conversation for a day. No hidden follow-up requests.
           { ...body, model, stream: false, store: false, automatic_continuation: false },
           // The SDK retries 4 times by default, without our spacing. We do it ourselves.
-          { timeout_ms: settings.timeoutMs, retries: { strategy: "none" } },
+          {
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            retries: { strategy: "none" },
+          },
         );
       } catch (error) {
+        if (signal?.aborted) throw new AiError("out-of-time");
         const problem = readError(error);
         const wait = Math.max(settings.retryWaitsMs[attempt] ?? 0, problem.waitMs ?? 0);
         const maxRetries = problem.silent ? settings.silentRetries : settings.retryWaitsMs.length;
         if (!problem.retry || attempt >= maxRetries || wait > settings.maxWaitMs) {
           throw new AiError(problem.code, problem.status);
         }
-        await sleep(wait * (1 + Math.random() * 0.2));
+        onRetry?.(problem.status);
+        await sleep(wait * (1 + Math.random() * 0.2), signal);
       }
     }
   }
@@ -208,14 +243,24 @@ export function createAi(overrides: Partial<Settings> = {}) {
               description,
               parameters,
             })),
-            generation_config: { tool_choice: forceTool ? "any" : mustAnswer ? "none" : "auto" },
           }),
+          generation_config: {
+            ...(tools.length > 0 && {
+              tool_choice: forceTool ? "any" : mustAnswer ? "none" : "auto",
+            }),
+            ...(request.thinking && { thinking_level: request.thinking }),
+          },
           // A forced tool call and a fixed answer format contradict each other.
           ...(!forceTool && {
             response_format: { type: "text", mime_type: "application/json", schema: request.schema },
           }),
         },
-        () => requests++,
+        () => {
+          requests++;
+          request.onRequest?.();
+        },
+        request.signal,
+        request.onRetry,
       );
       tokens += reply.usage?.total_tokens ?? 0;
 

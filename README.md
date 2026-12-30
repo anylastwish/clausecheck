@@ -18,6 +18,8 @@ All AI calls go through `src/lib/ai.ts`. Change `AI_MODEL` to switch model, for 
 ## Checks
 - `npm run lint` and `npm run typecheck`: code checks
 - `npm test`: unit tests (no key or internet needed)
+- `npm run review -- path/to/contract.txt`: a full real AI review, printed step by step (default: the sample; about 10 free requests)
+- `npm run test:ai -- sample clean vague hidden checker`: real AI tests, one or more
 - `npm run ai:check`: one small real call to Gemini (uses 2 free requests)
 - `npm run build`: production build
 
