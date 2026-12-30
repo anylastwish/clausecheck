@@ -72,6 +72,15 @@ export function StartScreen({
           </p>
         </div>
 
+        <div className="mt-3 rounded-xl border border-foreground bg-white p-4">
+          <p className="font-semibold">Do not upload confidential contracts.</p>
+          <p className="mt-1">
+            Once live review is connected, your contract text will be sent to Google Gemini. This demo
+            uses its free tier, so Google may use the text to improve its products, and people at
+            Google may read it. This app does not store it.
+          </p>
+        </div>
+
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <section aria-labelledby="upload-title" className="card flex flex-col p-5 md:p-6">
             <h2 id="upload-title" className="text-lg font-semibold">
@@ -89,7 +98,7 @@ export function StartScreen({
               }`}
             >
               <Icon name="upload" className="size-7 text-app-blue" />
-              <span className="mt-3 font-semibold break-all">
+              <span className="mt-3 max-w-full font-semibold wrap-anywhere">
                 {file ? file.name : "Drop a .docx file here, or choose one"}
               </span>
               <span className="mt-1 text-sm text-app-muted">
@@ -163,10 +172,6 @@ export function StartScreen({
           </AppLink>
         </section>
 
-        <p className="mt-6 max-w-2xl text-sm text-app-muted">
-          Once live review is connected, the text of your contract will be sent to an AI service to be
-          reviewed. This app will not store it.
-        </p>
       </main>
     </div>
   );

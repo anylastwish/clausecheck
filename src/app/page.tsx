@@ -13,7 +13,7 @@ const promises = ["Shows the exact quote", "Explains every flag", "You make the 
 const steps = [
   {
     title: "Upload",
-    text: "Add the contract your vendor sent you.",
+    text: "Add a contract. It is sent to Google Gemini, so do not use a confidential one.",
     icon: "M8 3h11l7 7v19H8zM19 3v7h7M17 24v-9m-4 4 4-4 4 4",
   },
   {

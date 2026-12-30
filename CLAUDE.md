@@ -21,14 +21,16 @@ Contract redlining agent (Zycus PM intern take-home, Track B). The user is not a
 ## Safety
 - Never put secrets in `brain/`, `context/` or git. The API key lives only in `.env.local` and the host's settings, and is used server-side only.
 - `context/` and `brain/` are for development only: the app must never read or expose them. Never overwrite or delete anything in `context/`.
-- Never store or log contract text.
+- Never store or log contract text. Free-tier Gemini content may be used by Google, so send only the sample or invented text, and keep the "do not upload confidential contracts" notice.
 - The brief's "What your agent should catch" section is the answer key. Use it only in `tests/`, never in prompts, the playbook, the sample contract or the app.
 - The worst failure is a risky clause shown as green. When in doubt, yellow.
 
 ## Code
 - Next.js App Router, TypeScript, Tailwind. The installed Next.js may be newer than your training data: check `node_modules/next/dist/docs/` before using an unfamiliar API.
 - App name lives only in `src/lib/config.ts`.
-- Check current Anthropic docs for tool use and structured outputs instead of relying on memory.
+- The app's AI is the Google Gemini API, free tier. Only `src/lib/ai.ts` may import `@google/genai`; agents call `askAi`. Model and key come from `AI_MODEL` and `GEMINI_API_KEY`.
+- Check Google's current docs (aistudio.google.com/docs) and the SDK's types instead of relying on memory.
+- Free requests per day are limited: test with the fake server in `tests/ai.test.mjs`, and make real calls sparingly.
 
 ## End of every prompt: TASK SUMMARY
 Finish every prompt from the user with a "TASK SUMMARY" they can copy to their product manager:

@@ -15,7 +15,7 @@ export function ScreenPreview({ name }: { name: "working" | "error" }) {
       isPreview
       error={{
         title: "The review stopped",
-        message: "The AI service did not answer in time. No results were saved.",
+        message: "Google Gemini did not answer in time. No results were saved.",
         canRetry: true,
       }}
     />

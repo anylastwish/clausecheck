@@ -2,7 +2,7 @@
 
 | Decision | Why |
 |---|---|
-| Code checks that the Reviewer called `lookup_rules`; retry once, then yellow | Claude Sonnet 5.6 rejects forced tool calls |
+| Code checks that the Reviewer called `lookup_rules`; retry once, then yellow | Gemini can be forced to call a tool, but a code check is still the proof. Forcing it is built into `askAi` (`mustUseTool`) |
 | Revised Word file is a clean new document | Keeping original fonts, logos and tables does not fit the 3-hour scope |
 | Only clauses that exist are checked; missing clauses are not flagged, and the page will say so | Narrow and reliable scope |
 | Rule 1 (3-month cap) goes yellow | Written rule is a maximum, assignment notes read 12 months as a minimum |
@@ -25,3 +25,9 @@
 | "Start over" clears this review; "New review" and other links out ask first | Decisions are not stored, so leaving loses them |
 | Change summary downloads as a real .txt file; the Word button only explains it is not ready | No fake files |
 | Limits: one .docx up to 4 MB, or 50,000 characters | Likely host limit is about 4.5 MB; confirm in Phases 2 and 6 |
+| **AI provider changed from Anthropic to Google Gemini, free tier** (2026-12-30) | User's decision: no cost. Price: daily limits, and Google may use the text, so no confidential contracts |
+| Model `gemini-3.8-flash` | Google's docs (checked 2026-12-30): stable, free input and output, supports tool calling and structured output, no shutdown date. 2.5 Flash is shut down, 3.1 Flash-Lite is deprecated, 3 Flash is preview. Fallback if limits are too low: `gemini-3.5-flash-lite` |
+| Google's Interactions API, with `store: false` | Google recommends it for new projects. By default it keeps conversations for 1 day on the free tier |
+| Requests at least 6 seconds apart; 3 retries (5, 15, 35 s); no retry on the daily limit | Google does not publish free limits per model. See the real ones at aistudio.google.com/rate-limit |
+| The SDK's own 4 hidden retries are switched off | They would ignore our spacing and use up the free quota |
+| Free tier is not for users in the EEA, Switzerland or the UK | Google's API terms. Matters for the public link in Phase 6 |

@@ -6,7 +6,8 @@ The landing page (`/`) is finished. The review page (`/review`) works for the sa
 - `src/lib/reviewTypes.ts`: the shape the engine must return. `src/lib/liveReview.ts`: the one place to connect it, including step-by-step progress.
 - `src/lib/decisions.ts`: decisions, counts, filters, change summary. Decisions live in memory only.
 - `src/components/review/`: the screens. In development, `/review?preview=working` and `?preview=error` show screens the engine will reach later.
-- `npm test`: checks the example data and the logic.
+- `src/lib/ai.ts`: the only file that talks to Google Gemini. Agents call `askAi` with instructions, an answer schema and tools. It spaces requests, retries, and turns errors into clear messages. Nothing in the app calls it yet.
+- `npm test`: checks the example data, the logic, and `ai.ts` against a fake Google server. `npm run ai:check`: one small real call.
 
 - Shared colours and type: `src/app/globals.css`. Shared header, footer, buttons, sections and review labels: `src/components/ui/`.
 - Plain-language rules: `src/data/playbook.ts` (display text only; the exact rule wording for the AI comes in Phase 2).

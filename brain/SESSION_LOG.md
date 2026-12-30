@@ -10,3 +10,5 @@
 - Tested in headless Chrome on the production build: all links, hero cards (mouse, touch, keyboard), example switch, six widths, reduced motion. First run found two real layout bugs (see BUGS.md); final run all passed. Lint, type check and build passed.
 - Built the review page screens (Phase 3 UI) with example data for the Track B sample. No AI connected.
 - Tested in headless Chrome: full flow, keyboard, phone touch, start screen errors, six widths, preview screens. All groups passed in the end; bugs 3 and 4 were found and fixed on the way. 8 unit tests, lint, type check and build passed.
+- Switched the planned AI from Anthropic to Google Gemini (free tier). Added `src/lib/ai.ts`, 12 tests with a fake server, `npm run ai:check`, and the "do not upload confidential contracts" notices. 20 unit tests, lint, types, build and browser tests run.
+- The real test call was not possible: `GEMINI_API_KEY` is empty.

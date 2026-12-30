@@ -1,0 +1,252 @@
+import { GoogleGenAI, type Interactions } from "@google/genai";
+
+/**
+ * The only file that talks to the AI provider (Google Gemini, free tier).
+ * Agents call `askAi` and never import the provider's SDK, so the provider can change here alone.
+ * Server only. Never log prompts, answers or contract text.
+ */
+
+export type AiTool = {
+  name: string;
+  description: string;
+  /** JSON Schema for the arguments. */
+  parameters: Record<string, unknown>;
+  /** Runs in our own code. The arguments come from the AI, so check them. */
+  run: (args: Record<string, unknown>) => unknown;
+};
+
+export type AiRequest<T> = {
+  system: string;
+  input: string;
+  /** JSON Schema the answer must follow. */
+  schema: Record<string, unknown>;
+  /** Checks the answer and gives it a type. Throw when it is not acceptable. */
+  parse: (data: unknown) => T;
+  tools?: AiTool[];
+  /** Forces at least one tool call before the answer. */
+  mustUseTool?: boolean;
+};
+
+export type AiAnswer<T> = {
+  data: T;
+  toolCalls: { name: string; args: Record<string, unknown> }[];
+  requests: number;
+  tokens: number;
+};
+
+export type AiErrorCode =
+  | "not-configured"
+  | "daily-limit"
+  | "busy"
+  | "bad-key"
+  | "bad-answer"
+  | "failed";
+
+/** Texts shown to the user. They fit the app's error screen. */
+const errorTexts: Record<AiErrorCode, { title: string; message: string; canRetry: boolean }> = {
+  "not-configured": {
+    title: "The AI service is not set up",
+    message: "GEMINI_API_KEY or AI_MODEL is missing on the server.",
+    canRetry: false,
+  },
+  "daily-limit": {
+    title: "Today's free limit is used up",
+    message:
+      "This demo uses the free tier of Google Gemini, which allows a limited number of requests per day. The limit resets at midnight Pacific time. The sample contract still works.",
+    canRetry: false,
+  },
+  busy: {
+    title: "The AI service is busy",
+    message: "Google Gemini is getting too many requests right now. Wait a minute, then try again.",
+    canRetry: true,
+  },
+  "bad-key": {
+    title: "The AI service refused the request",
+    message: "Google did not accept the API key, or this project cannot use the free tier.",
+    canRetry: false,
+  },
+  "bad-answer": {
+    title: "The AI gave an answer we could not use",
+    message: "The answer was incomplete or in the wrong format, so it was thrown away.",
+    canRetry: true,
+  },
+  failed: {
+    title: "The AI service did not respond",
+    message: "The request to Google Gemini failed. Try again in a moment.",
+    canRetry: true,
+  },
+};
+
+/** Carries no prompt, contract text or key, so it is safe to log. */
+export class AiError extends Error {
+  readonly code: AiErrorCode;
+  readonly title: string;
+  readonly canRetry: boolean;
+  readonly status: number | undefined;
+
+  constructor(code: AiErrorCode, status?: number) {
+    super(errorTexts[code].message);
+    this.name = "AiError";
+    this.code = code;
+    this.title = errorTexts[code].title;
+    this.canRetry = errorTexts[code].canRetry;
+    this.status = status;
+  }
+}
+
+const defaults = {
+  /** Google does not publish free limits per model. 6 seconds means at most 10 requests a minute. */
+  minGapMs: 6_000,
+  /** One wait per retry, so 3 retries at most. */
+  retryWaitsMs: [5_000, 15_000, 35_000],
+  /** If Google asks for a longer wait than this, give up instead. */
+  maxWaitMs: 60_000,
+  timeoutMs: 90_000,
+  maxToolRounds: 4,
+};
+
+type Settings = typeof defaults & { apiKey?: string; model?: string; baseUrl?: string };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Decides what a provider error means and whether trying again can help. */
+function readError(error: unknown): { code: AiErrorCode; retry: boolean; status?: number; waitMs?: number } {
+  const { status, headers, error: body } = (error ?? {}) as {
+    status?: number;
+    headers?: Headers;
+    error?: unknown;
+  };
+  // No status means the request never got an answer: network problem or timeout.
+  if (status === undefined) return { code: "failed", retry: true };
+  if (status === 429) {
+    const text = JSON.stringify(body ?? "");
+    if (/quota_exceeded|per ?day|daily/i.test(text)) return { code: "daily-limit", retry: false, status };
+    const seconds = Number(headers?.get("retry-after"));
+    return { code: "busy", retry: true, status, waitMs: seconds > 0 ? seconds * 1000 : undefined };
+  }
+  if (status === 401 || status === 403) return { code: "bad-key", retry: false, status };
+  if (status === 503) return { code: "busy", retry: true, status };
+  return { code: "failed", retry: status === 408 || status >= 500, status };
+}
+
+export function createAi(overrides: Partial<Settings> = {}) {
+  const settings: Settings = { ...defaults, ...overrides };
+  let client: GoogleGenAI | undefined;
+  let nextStart = 0;
+
+  /** Every request, retries included, waits for its own slot. Works per server process. */
+  async function waitForSlot() {
+    const start = Math.max(Date.now(), nextStart);
+    nextStart = start + settings.minGapMs;
+    await sleep(start - Date.now());
+  }
+
+  async function send(
+    body: Omit<Interactions.CreateModelInteractionParamsNonStreaming, "model">,
+    count: () => void,
+  ) {
+    const { apiKey, model } = settings;
+    if (!apiKey || !model) throw new AiError("not-configured");
+    client ??= new GoogleGenAI({
+      apiKey,
+      ...(settings.baseUrl && { httpOptions: { baseUrl: settings.baseUrl } }),
+    });
+    for (let attempt = 0; ; attempt++) {
+      await waitForSlot();
+      count();
+      try {
+        return await client.interactions.create(
+          // store: false, or Google keeps the conversation for a day. No hidden follow-up requests.
+          { ...body, model, stream: false, store: false, automatic_continuation: false },
+          // The SDK retries 4 times by default, without our spacing. We do it ourselves.
+          { timeout_ms: settings.timeoutMs, retries: { strategy: "none" } },
+        );
+      } catch (error) {
+        const problem = readError(error);
+        const wait = Math.max(settings.retryWaitsMs[attempt] ?? 0, problem.waitMs ?? 0);
+        if (!problem.retry || attempt >= settings.retryWaitsMs.length || wait > settings.maxWaitMs) {
+          throw new AiError(problem.code, problem.status);
+        }
+        await sleep(wait * (1 + Math.random() * 0.2));
+      }
+    }
+  }
+
+  return async function askAi<T>(request: AiRequest<T>): Promise<AiAnswer<T>> {
+    if (typeof window !== "undefined") throw new Error("askAi runs on the server only.");
+    const tools = request.tools ?? [];
+    const toolCalls: AiAnswer<T>["toolCalls"] = [];
+    let requests = 0;
+    let tokens = 0;
+    const history: Interactions.Step[] = [
+      { type: "user_input", content: [{ type: "text", text: request.input }] },
+    ];
+
+    for (let round = 0; round <= settings.maxToolRounds; round++) {
+      const forceTool = Boolean(request.mustUseTool) && toolCalls.length === 0;
+      const lastRound = round === settings.maxToolRounds;
+      const reply = await send(
+        {
+          system_instruction: request.system,
+          input: history,
+          ...(tools.length > 0 && {
+            tools: tools.map(({ name, description, parameters }) => ({
+              type: "function" as const,
+              name,
+              description,
+              parameters,
+            })),
+            generation_config: { tool_choice: forceTool ? "any" : lastRound ? "none" : "auto" },
+          }),
+          // A forced tool call and a fixed answer format contradict each other.
+          ...(!forceTool && {
+            response_format: { type: "text", mime_type: "application/json", schema: request.schema },
+          }),
+        },
+        () => requests++,
+      );
+      tokens += reply.usage?.total_tokens ?? 0;
+
+      const steps = reply.steps ?? [];
+      const calls = steps.filter((step) => step.type === "function_call");
+      if (calls.length === 0) {
+        if (reply.status !== "completed" || forceTool) throw new AiError("bad-answer");
+        try {
+          const data = request.parse(JSON.parse(reply.output_text ?? ""));
+          return { data, toolCalls, requests, tokens };
+        } catch {
+          throw new AiError("bad-answer");
+        }
+      }
+
+      // The model's own steps go back unchanged: they hold signatures Google checks.
+      history.push(...steps);
+      for (const call of calls) {
+        const tool = tools.find(({ name }) => name === call.name);
+        let result: unknown;
+        let failed = !tool;
+        try {
+          result = tool ? await tool.run(call.arguments) : "Unknown tool";
+        } catch {
+          failed = true;
+          result = "The tool could not use these arguments";
+        }
+        if (!failed) toolCalls.push({ name: call.name, args: call.arguments });
+        history.push({
+          type: "function_result",
+          name: call.name,
+          call_id: call.id,
+          is_error: failed,
+          result: [{ type: "text", text: JSON.stringify(result ?? null) }],
+        });
+      }
+    }
+    throw new AiError("bad-answer");
+  };
+}
+
+/** The app's shared AI function. One instance, so all agents share the same request spacing. */
+export const askAi = createAi({
+  apiKey: process.env.GEMINI_API_KEY,
+  model: process.env.AI_MODEL,
+});
