@@ -9,7 +9,7 @@
 | 3. Review page | Screens done with example data. Left: connect the engine (`src/lib/liveReview.ts`), Word download |
 | 4. Landing page | Done |
 | 5. Test and fix | Not started |
-| 6. Deploy | Not started |
+| 6. Deploy | Prepared, nothing pushed. README, Node 26 and a clean-clone build are ready. Waiting for the user to decide on the author of the first 6 commits, then: create private repo `anylastwish/clausecheck`, push `main`, clone and build again, import in Vercel |
 
 **Also required by the brief, not in the phases:** a slide deck (5-6 slides max) with architecture, working screenshots, one real bug, and one uncertainty decision.
 

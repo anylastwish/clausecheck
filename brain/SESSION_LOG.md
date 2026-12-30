@@ -19,3 +19,8 @@
 - Real tests found four engine bugs that unit tests could not (BUGS 7 to 10). All fixed and rerun.
 - Final version: sample 3 of 3 complete runs pass, vague all yellow, hidden instructions ignored, clean has no red, Checker 8 of 8. Two more runs were incomplete because Google was overloaded.
 - Next: connect the engine to the page, then the Word download.
+
+## 2026-12-30: preparing GitHub and Vercel
+- Scanned all files and history: no key, Word file, reference image or copied answer-key text. New commits use the noreply address of `anylastwish`.
+- Rewrote the README, pinned Node 26, ignored `context/notes/`. A clean clone built without `.env.local`; 50 unit tests passed there.
+- Not pushed: the first 6 commits carry another name and email, and the user must decide first.
