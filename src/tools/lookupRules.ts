@@ -1,4 +1,4 @@
-import { findRule, ruleIds, type RuleId } from "../data/playbook.ts";
+import { findRule, ruleForAi, ruleIds, type RuleId } from "../data/playbook.ts";
 import type { AiTool } from "../lib/ai.ts";
 
 export type RuleLookup = { topics: RuleId[]; at: string };
@@ -21,7 +21,13 @@ export function lookupRulesTool(onLookup: (lookup: RuleLookup) => void): AiTool 
       if (rules.length === 0 || rules.includes(undefined)) throw new Error("Unknown topic");
       const known = [...new Set(rules)].filter((rule) => rule !== undefined);
       onLookup({ topics: known.map(({ id }) => id), at: new Date().toISOString() });
-      return known.map(({ id, rule, why, severity, ambiguity }) => ({ id, rule, why, severity, ambiguity }));
+      return known.map((rule) => ({
+        id: rule.id,
+        rule: ruleForAi(rule),
+        why: rule.why,
+        severity: rule.severity,
+        ambiguity: rule.ambiguity,
+      }));
     },
   };
 }

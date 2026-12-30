@@ -147,3 +147,14 @@ test("requests sent together are spaced out", async () => {
 test("a missing key gives a clear error without calling Google", async () => {
   await assert.rejects(createAi({ model: "m" })(request), fails("not-configured"));
 });
+
+test("spacing: a cancelled request does not use up a slot", async () => {
+  const { ask, seen } = await fake([answer({ ok: true }), answer({ ok: true })], { minGapMs: 300 });
+  await ask(request);
+  const cancelled = AbortSignal.abort();
+  await Promise.all([1, 2, 3].map(() => ask({ ...request, signal: cancelled }).catch(() => {})));
+  const before = Date.now();
+  await ask(request);
+  assert.ok(Date.now() - before < 450);
+  assert.equal(seen.length, 2);
+});

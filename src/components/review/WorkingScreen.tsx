@@ -1,8 +1,9 @@
 import type { ReviewProgress, ReviewStepId, ReviewStepStatus } from "@/lib/reviewTypes";
+import { AppButton } from "./AppButton";
 import { Icon } from "./Icon";
 import { TopBar } from "./TopBar";
 
-const steps: { id: ReviewStepId; title: string; text: string }[] = [
+export const steps: { id: ReviewStepId; title: string; text: string }[] = [
   { id: "split", title: "Split", text: "Separate the contract into clauses" },
   { id: "review", title: "Review", text: "Compare each clause with the rules" },
   { id: "redline", title: "Suggest", text: "Write new wording where a rule is broken" },
@@ -20,9 +21,13 @@ const statusText: Record<ReviewStepStatus, string> = {
 /** Shows only the progress it is given. It never moves by itself. */
 export function WorkingScreen({
   progress,
+  isSample = false,
+  onCancel,
   isPreview = false,
 }: {
   progress: ReviewProgress;
+  isSample?: boolean;
+  onCancel?: () => void;
   isPreview?: boolean;
 }) {
   return (
@@ -30,8 +35,8 @@ export function WorkingScreen({
       <TopBar />
       <main id="main" className="mx-auto w-full max-w-2xl px-4 py-10 md:py-14">
         {isPreview && <PreviewNote />}
-        <h1 className="headline text-3xl md:text-4xl">Reviewing your contract</h1>
-        <p className="mt-3 text-app-muted">Keep this page open until the review is done.</p>
+        <h1 className="headline text-3xl md:text-4xl">{isSample ? "Reviewing the sample contract" : "Reviewing your contract"}</h1>
+        <p className="mt-3 text-app-muted">A short contract usually takes 1 to 2 minutes. Keep this page open until it is done.</p>
         <ol className="card mt-6 px-5 md:px-6" aria-live="polite">
           {steps.map((step, index) => {
             const status = progress[step.id];
@@ -60,6 +65,9 @@ export function WorkingScreen({
             );
           })}
         </ol>
+        <AppButton className="mt-5" onClick={onCancel}>
+          Cancel review
+        </AppButton>
       </main>
     </div>
   );

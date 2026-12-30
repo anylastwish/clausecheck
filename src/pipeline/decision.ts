@@ -9,8 +9,12 @@ export type FixEvidence =
   | { state: "not-needed" }
   | { state: "draft"; wording: string }
   | { state: "passed"; wording: string; attempts: number; reason: string; remainingRisk: string | null }
-  | { state: "failed"; attempts: number; reason: string }
+  /** `noAnswer` means the AI failed, not the wording. */
+  | { state: "failed"; attempts: number; reason: string; noAnswer?: boolean }
   | { state: "doubtful"; reason: string };
+
+/** A risk the AI noticed that no finding or new wording removes. */
+export type OpenRisk = { risk: string; quote: string };
 
 export type FindingEvidence = {
   finding: ReviewerFinding;
@@ -66,7 +70,7 @@ export function decideFinding(id: string, clause: SplitClause, evidence: Finding
         ? "The AI's quote is not in the clause word for word, so the whole clause is shown."
         : quote.once
           ? ""
-          : "The same words appear more than once, so the place to change is not certain.",
+          : "The same words appear more than once, so the whole clause is shown.",
     },
     {
       name: "The new wording passed a separate check",
@@ -92,15 +96,17 @@ export function decideFinding(id: string, clause: SplitClause, evidence: Finding
     ruleId: rule?.id ?? null,
     label: isRed ? "red" : "yellow",
     escalateReason: rule && finding.verdict === "broken" ? rule.escalate : null,
-    quote: quote.found ? quote.exact : clause.text,
+    quote: quote.found && quote.once ? quote.exact : clause.text,
     suggestion: fix.state === "passed" || fix.state === "draft" ? fix.wording : null,
     suggestionNote:
       fix.state === "draft"
         ? "Draft only. It assumes you want a neutral place. Choose the jurisdiction before you use it."
         : null,
+    remainingRisk: fix.state === "passed" ? fix.remainingRisk : null,
     reason: finding.problem,
     whyLabel,
     checks,
+    ...(fix.state === "failed" && fix.noAnswer && { couldNotCheck: true }),
   };
 }
 
@@ -140,11 +146,12 @@ export function decideClause(
   topics: readonly RuleId[],
   lookedUp: ReadonlySet<RuleId>,
   findings: Finding[],
-  unreportedRisks: readonly string[] = [],
+  openRisks: readonly OpenRisk[] = [],
 ): Clause {
-  const extra: Finding[] = unreportedRisks.map((risk, index) =>
+  const extra: Finding[] = openRisks.map(({ risk, quote }, index) =>
     codeFinding(clause, `risk-${index + 1}`, {
       title: "Possible risk to your company",
+      quote,
       reason: risk,
       whyLabel: "A person should decide. The AI noticed this risk, but no other finding or suggested wording removes it.",
       checks: [{ name: "Every noticed risk is dealt with", passed: false, note: risk }],

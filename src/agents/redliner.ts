@@ -25,6 +25,7 @@ const system = `You correct single passages in a vendor contract for the custome
 Return newWording: the text that replaces the original passage, and only that passage.
 - Go through the rule and find every separate thing it asks for. The new wording must state each of them. Add what is missing.
 - Make the smallest change that does this. Keep all other words, numbers and punctuation as they are.
+- When you add a right or a protection, say who has it and exactly what it covers, in words that can be read in only one way. Write it as its own short, complete sentence after the passage. Never hang a loose phrase, such as "without penalty" or "at no cost", on the end or in the middle of an existing sentence.
 - Do not touch a problem that this item's rule does not cover.
 - Keep the contract's defined terms, such as "Vendor" and "Customer", exactly as written. Use the contract's own names for the parties, not names from the rule.
 - Write a complete passage that fits where the original stood. No comments, no options.

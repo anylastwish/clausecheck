@@ -23,7 +23,7 @@ const steps = [
   },
   {
     title: "Decide",
-    text: "Accept or reject each suggestion. Nothing is approved without you.",
+    text: "Accept, edit or reject each suggestion, then download the contract as a Word file.",
     icon: "M5 9l3 3 5-6M5 22l3 3 5-6M18 9h9M18 22h9",
   },
 ];

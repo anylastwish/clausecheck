@@ -61,7 +61,7 @@ const errorTexts: Record<AiErrorCode, { title: string; message: string; canRetry
   "daily-limit": {
     title: "Today's free limit is used up",
     message:
-      "This demo uses the free tier of Google Gemini, which allows a limited number of requests per day. The limit resets at midnight Pacific time. The sample contract still works.",
+      "This demo uses the free tier of Google Gemini, which allows a limited number of requests per day. The limit resets at midnight Pacific time. For the sample contract, you can open a saved example.",
     canRetry: false,
   },
   busy: {
@@ -168,12 +168,17 @@ export function createAi(overrides: Partial<Settings> = {}) {
   const settings: Settings = { ...defaults, ...overrides };
   let client: GoogleGenAI | undefined;
   let nextStart = 0;
+  let queue: Promise<void> = Promise.resolve();
 
   /** Every request, retries included, waits for its own slot. Works per server process. */
-  async function waitForSlot(signal?: AbortSignal) {
-    const start = Math.max(Date.now(), nextStart);
-    nextStart = start + settings.minGapMs;
-    await sleep(start - Date.now(), signal);
+  function waitForSlot(signal?: AbortSignal) {
+    // A cancelled request leaves the queue without using its slot, so it does not delay the next review.
+    queue = queue.then(async () => {
+      if (signal?.aborted) return;
+      await sleep(nextStart - Date.now(), signal);
+      if (!signal?.aborted) nextStart = Date.now() + settings.minGapMs;
+    });
+    return queue;
   }
 
   async function send(

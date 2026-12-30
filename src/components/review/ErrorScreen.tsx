@@ -8,11 +8,14 @@ export function ErrorScreen({
   error,
   onRetry,
   onBack,
+  onSaved,
   isPreview = false,
 }: {
   error: ReviewError;
   onRetry?: () => void;
   onBack?: () => void;
+  /** Only for the sample contract. */
+  onSaved?: () => void;
   isPreview?: boolean;
 }) {
   return (
@@ -30,13 +33,23 @@ export function ErrorScreen({
               <AppButton variant="primary" onClick={onRetry}>
                 Try again
               </AppButton>
-            ) : (
+            ) : onSaved ? null : (
               <AppLink href="/review?sample=1" className={appButtonClass("primary")}>
                 Try the sample contract
               </AppLink>
             )}
+            {onSaved && (
+              <AppButton variant={error.canRetry ? "soft" : "primary"} onClick={onSaved}>
+                Open the saved example
+              </AppButton>
+            )}
             <AppButton onClick={onBack}>Back</AppButton>
           </div>
+          {onSaved && (
+            <p className="mt-4 text-sm text-app-muted">
+              The saved example is an earlier real result for this sample contract. It is not a live result.
+            </p>
+          )}
         </div>
       </main>
     </div>

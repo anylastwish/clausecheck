@@ -3,7 +3,7 @@ import type { RuleId } from "@/data/playbook";
 /** One check behind a label. `passed` is null when the check did not apply. */
 export type LabelCheck = { name: string; passed: boolean | null; note: string };
 
-/** What the review engine returns. The example data uses exactly these types. */
+/** What the review engine returns. */
 export type Finding = {
   id: string;
   title: string;
@@ -18,11 +18,13 @@ export type Finding = {
   suggestion: string | null;
   /** Shown next to the suggestion, for example when a draft rests on an assumption. */
   suggestionNote: string | null;
+  /** A risk that stays in the contract even after the suggestion is accepted. */
+  remainingRisk?: string | null;
   reason: string;
   whyLabel: string;
-  /** The checks behind the label. The hand-written example has none. */
+  /** The checks behind the label. */
   checks?: LabelCheck[];
-  /** true when the clause could not be reviewed at all. */
+  /** true when the AI failed before this was fully checked. The clause can be retried. */
   couldNotCheck?: boolean;
 };
 
@@ -53,6 +55,10 @@ export type ReviewResult = {
   preamble: string;
   details: ContractDetails;
   clauses: Clause[];
+  /** Parts of a Word file that were not checked. */
+  warnings?: string[];
+  /** Why some clauses could not be checked. null when all were. */
+  problem?: ReviewError | null;
 };
 
 export type ReviewStepId = "split" | "review" | "redline" | "check" | "label";
@@ -67,7 +73,5 @@ export type ReviewOutcome =
   | { ok: true; result: ReviewResult }
   | { ok: false; error: ReviewError };
 
-export type StartReview = (
-  input: ReviewInput,
-  onProgress: (progress: ReviewProgress) => void,
-) => Promise<ReviewOutcome>;
+/** One line of the server's answer. */
+export type ReviewEvent = { type: "progress"; progress: ReviewProgress } | { type: "done"; outcome: ReviewOutcome };

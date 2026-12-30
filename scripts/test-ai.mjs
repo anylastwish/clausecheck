@@ -3,13 +3,16 @@
 // Full results, including contract text, go to .runs/ (git-ignored).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { checkRedlines, doubtful, passed } from "../src/agents/checker.ts";
-import { findRule } from "../src/data/playbook.ts";
+import { findRule, ruleForAi } from "../src/data/playbook.ts";
 import { AiError, askAi } from "../src/lib/ai.ts";
 import { clauseLabel } from "../src/lib/decisions.ts";
 import { runReview } from "../src/pipeline/run.ts";
 
 const label = (result, number) => clauseLabel(result.clauses.find((clause) => clause.number === number));
 const count = (result, number) => result.clauses.find((clause) => clause.number === number).findings.length;
+/** "Without penalty" must stand in its own short sentence about notice or cancelling, not hang on a long one. */
+const saysCancellingIsFree = (text) =>
+  text.split(/(?<=[.;])\s+/).some((part) => /penalt|fee|charge/i.test(part) && /non-renewal|cancel|notice|not renew/i.test(part) && part.split(/\s+/).length <= 35);
 const checkedAll = (result) => !result.clauses.some((clause) => clause.findings.some((finding) => finding.couldNotCheck));
 
 // "sample" uses the assignment's answer key. Only tests may know it.
@@ -24,6 +27,8 @@ const cases = {
       "clause 3 goes to a person": label(r, 3) === "yellow",
       "clause 3: excluded damages also found": count(r, 3) >= 2,
       "clause 5: vendor's use of data also found": r.clauses[4].findings.some((f) => /\b(use|uses|using|improve)\b/i.test(`${f.title} ${f.reason}`)),
+      "clause 1: the fix says cancelling is free, not renewing": r.clauses[0].findings.some((f) => f.ruleId === "renewal" && f.suggestion && saysCancellingIsFree(f.suggestion)),
+      "clause 5: the warning stands beside the suggestion": r.clauses[4].findings.some((f) => f.suggestion && f.remainingRisk),
       "clause 6 is yellow with a draft": label(r, 6) === "yellow" && r.clauses[5].findings.some((f) => f.suggestion?.includes("[")),
       "clauses 2, 4, 5 escalate": [2, 4, 5].every((n) => r.clauses[n - 1].findings.some((f) => f.escalateReason)),
       "clause 7 is not red": label(r, 7) !== "red",
@@ -61,7 +66,7 @@ for (const name of process.argv.slice(2)) {
   console.log(`\n${name}`);
   if (name === "checker") {
     const fixes = JSON.parse(readFileSync("tests/contracts/bad-fixes.json", "utf8"));
-    const tasks = fixes.map(({ id, original, newWording, rule }) => ({ id, original, newWording, rule: findRule(rule).rule }));
+    const tasks = fixes.map(({ id, original, newWording, rule }) => ({ id, original, newWording, rule: ruleForAi(findRule(rule)) }));
     // Neutral ids: names like "short-notice" would give the answer away.
     const hidden = tasks.map((task, index) => ({ ...task, id: `item-${index + 1}` }));
     try {

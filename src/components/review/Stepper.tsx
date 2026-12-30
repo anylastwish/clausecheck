@@ -6,16 +6,18 @@ type Step = { title: string; text: string; state: "done" | "current" | "waiting"
 export function Stepper({
   left,
   forLegal,
-  isExample,
+  unchecked,
+  isSaved,
 }: {
   left: number;
   forLegal: number;
-  isExample: boolean;
+  unchecked: number;
+  isSaved: boolean;
 }) {
   const ready = left === 0;
   const steps: Step[] = [
-    { title: "Upload", text: isExample ? "Sample contract" : "Contract added", state: "done" },
-    { title: "AI review", text: isExample ? "Example results, no AI used" : "Every clause checked", state: "done" },
+    { title: "Upload", text: "Contract added", state: "done" },
+    { title: "AI review", text: isSaved ? "Saved example, not live" : unchecked > 0 ? `${plural(unchecked, "clause")} not checked` : "Every clause checked", state: "done" },
     {
       title: "Your decision",
       text: ready
@@ -25,7 +27,7 @@ export function Stepper({
         : `${plural(left, "decision")} left`,
       state: ready ? "done" : "current",
     },
-    { title: "Download", text: "Not available yet", state: ready ? "current" : "waiting" },
+    { title: "Download", text: ready ? "Word file is ready" : "Undecided items keep the original", state: ready ? "current" : "waiting" },
   ];
 
   return (

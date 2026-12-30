@@ -16,7 +16,7 @@ export function ClausePanel({
   decisions,
   drafts,
   left,
-  isExample,
+  isSaved,
   onDecide,
   onDraft,
   onOpen,
@@ -27,7 +27,7 @@ export function ClausePanel({
   decisions: Decisions;
   drafts: Drafts;
   left: number;
-  isExample: boolean;
+  isSaved: boolean;
   onDecide: (findingId: string, decision: Decision | undefined) => void;
   onDraft: (findingId: string, text: string | undefined) => void;
   onOpen: (clauseId: string) => void;
@@ -44,7 +44,7 @@ export function ClausePanel({
           <div className="min-w-0">
             <p className="text-sm text-app-muted">
               Clause {index + 1} of {clauses.length}
-              {isExample && <span className="font-medium text-app-blue"> (Example data)</span>}
+              {isSaved && <span className="font-medium text-app-blue"> (Saved example)</span>}
             </p>
             <h2 id="clause-title" aria-live="polite" className="text-xl font-semibold tracking-tight">
               {clause.number}. {clause.title}
@@ -67,7 +67,7 @@ export function ClausePanel({
                 <div className="flex">
                   <ClauseLabels clause={clause} />
                 </div>
-                <p className="leading-relaxed">{clause.text}</p>
+                <p className="leading-relaxed whitespace-pre-line">{clause.text}</p>
                 <details>
                   <summary className="flex min-h-11 w-fit cursor-pointer items-center font-medium text-app-blue underline-offset-4 hover:underline">
                     Why this label?
@@ -84,7 +84,7 @@ export function ClausePanel({
                   <summary className="flex min-h-11 w-fit cursor-pointer items-center font-medium text-app-blue underline-offset-4 hover:underline">
                     Read the full clause
                   </summary>
-                  <p className="leading-relaxed">{clause.text}</p>
+                  <p className="leading-relaxed whitespace-pre-line">{clause.text}</p>
                 </details>
                 {clause.findings.map((finding) => (
                   <FindingCard

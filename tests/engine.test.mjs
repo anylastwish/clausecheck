@@ -205,14 +205,26 @@ test("two halves of one breach become one finding over the whole passage", async
   assert.equal(first(run, 0).quote, "Customer shall indemnify Vendor. Vendor shall not indemnify Customer.");
 });
 
-test("a harmful vendor gain without a finding becomes its own yellow finding", async () => {
-  const review = goodAnswer().map((c) => {
-    const gains = { c1: [["linked", true, 1], ["may sell data", true, 0]], c4: [["wrong link", true, 5]], c5: [["harmless", false, 0]] }[c.id] ?? [];
-    return { ...c, vendorGains: gains.map(([what, harmful, findingNumber]) => ({ what, harmful, findingNumber })) };
-  });
-  const run = await runReview(contract, fakeAi({ review }));
-  assert.equal(labels(run), "ry y y y y");
-  assert.equal(run.outcome.result.clauses[0].findings[1].reason, "may sell data");
+const gain = (quote, rule = "no-rule", harmful = true) => ({ what: `may ${quote}`, quote, rule, harmful });
+const withGains = (gains) => goodAnswer().map((c) => ({ ...c, vendorGains: gains[c.id] ?? [] }));
+
+test("a harmful gain outside every finding becomes its own yellow finding", async () => {
+  const text = contract.replace("sent by email.", "sent by email. Vendor may sell data.");
+  const run = await runReview(text, fakeAi({ review: withGains({ c4: [gain("Vendor may sell data."), gain("sell data")], c5: [gain("cost 2% per month")], c3: [gain("words that are not there")] }) }));
+  assert.equal(labels(run), "r y y y y");
+  assert.equal(first(run, 3).quote, "Vendor may sell data.");
+});
+
+test("a gain that still stands after a fix gives a warning beside the suggestion", async () => {
+  const stands = await runReview(contract, fakeAi({ review: withGains({ c1: [gain("terminate for convenience")] }) }));
+  assert.equal(labels(stands), "ry y y g y");
+  assert.match(first(stands, 0).remainingRisk, /terminate/);
+  // Same rule, or words that the fix removed: solved.
+  const solved = await runReview(contract, fakeAi({ review: withGains({ c1: [gain("terminate for convenience", "termination"), gain("upon 7 days' written")] }) }));
+  assert.equal(labels(solved), "r y y g y");
+  // The ownership rule says nothing about use, so naming that rule does not settle it.
+  const partial = await runReview(contract, fakeAi({ review: withGains({ c4: [gain("sent by email", "data-ownership"), gain("sent by email", "payment")] }) }));
+  assert.equal(labels(partial), "r y y y y");
 });
 
 test("Checker doubts the breach itself: yellow at once, without a retry", async () => {
@@ -224,14 +236,49 @@ test("Checker doubts the breach itself: yellow at once, without a retry", async 
   assert.equal(ai.sent.length, 2);
 });
 
-test("risks left after a fix, or doubled up on one unfixed finding, are not lost", async () => {
+test("a risk the Checker sees in the new wording is not lost", async () => {
   const check = (item) => [{ id: item.id, reason: "ok", originalSays: "o", original: "breaks-rule", requirements: [{ requirement: "r", metBy: "m", met: true }], nothingElseChanged: true, clear: true, remainingRisk: "still sells data" }];
-  const gain = (what) => ({ what, harmful: true, findingNumber: 1 });
-  const review = goodAnswer().map((c) => (c.id === "c1" || c.id === "c3" ? { ...c, vendorGains: [gain("one"), gain("two")] } : c));
-  const run = await runReview(contract, fakeAi({ review, check }));
-  assert.equal(labels(run), "ry y yy g y");
-  assert.equal(run.outcome.result.clauses[0].findings[1].reason, "still sells data");
-  assert.equal(run.outcome.result.clauses[2].findings[1].reason, "two");
+  const run = await runReview(contract, fakeAi({ check }));
+  assert.equal(labels(run), "ry y y g y");
+  assert.equal(first(run, 0).remainingRisk, "still sells data");
+});
+
+test("retry: only the given clauses are reviewed; an AI failure in a fix can be retried", async () => {
+  const run = await runReview(contract, { ...fakeAi(), only: ["c1", "c5"] });
+  assert.deepEqual(run.outcome.result.clauses.map(({ id }) => id), ["c1", "c5"]);
+  assert.equal(run.outcome.result.problem, null);
+  assert.equal((await runReview(contract, { ...fakeAi(), only: ["c99"] })).outcome.ok, false);
+  const broken = await runReview(contract, fakeAi({ check: new AiError("busy") }));
+  assert.equal(first(broken, 0).couldNotCheck, true);
+  assert.match(broken.outcome.result.problem.title, /busy/);
+});
+
+test("cancel stops the review at once", async () => {
+  const cancel = new AbortController();
+  let calls = 0;
+  const ask = (request) => {
+    calls++;
+    return new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(new AiError("out-of-time"))));
+  };
+  setTimeout(() => cancel.abort(), 20);
+  const { outcome } = await runReview(contract, { ask, signal: cancel.signal });
+  assert.equal(outcome.ok, false);
+  assert.equal(calls, 2);
+});
+
+test("a doubt about the same words joins the clear breach of that rule", async () => {
+  const review = goodAnswer().map((c) => (c.id === "c1" ? { ...c, findings: [finding("c1", "termination", "unclear"), finding("c1", "termination")] } : c));
+  const run = await runReview(contract, fakeAi({ review }));
+  assert.equal(labels(run), "r y y g y");
+});
+
+test("two separate liability problems stay separate", async () => {
+  const text = "D\n1. Cap. Liability is capped at 3 months. Vendor is not liable for indirect damages.\n2. Notices. By email.";
+  const review = [
+    { id: "c1", topics: ["liability"], vendorGains: [], findings: [finding("c1", "liability", "unclear", "Liability is capped at 3 months."), finding("c1", "liability", "unclear", "Vendor is not liable for indirect damages.")] },
+    { id: "c2", topics: [], vendorGains: [], findings: [] },
+  ];
+  assert.equal(labels(await runReview(text, fakeAi({ review, lookup: ["liability"] }))), "yy g");
 });
 
 test("the Checker sees only original, new wording and rule", async () => {

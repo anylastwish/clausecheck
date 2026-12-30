@@ -12,7 +12,7 @@ export default async function ReviewPage({
 }) {
   const { sample, preview } = await searchParams;
 
-  // Lets us look at screens the missing engine cannot reach yet. Never in production.
+  // Lets us look at two screens without running a review. Never in production.
   if (process.env.NODE_ENV === "development" && (preview === "working" || preview === "error")) {
     return <ScreenPreview name={preview} />;
   }

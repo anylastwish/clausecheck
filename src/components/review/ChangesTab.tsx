@@ -3,7 +3,7 @@ import type { ReviewResult } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
 import { Diff } from "./Diff";
 import { Icon } from "./Icon";
-import { WordingSource } from "./FindingCard";
+import { RemainingRisk, WordingSource } from "./FindingCard";
 
 export function ChangesTab({
   result,
@@ -49,6 +49,7 @@ export function ChangesTab({
             </div>
           </div>
           <Diff before={finding.quote} after={wording} beforeTitle="Old" afterTitle="New" />
+          {finding.remainingRisk && decisions[finding.id].kind === "accepted" && <RemainingRisk text={finding.remainingRisk} />}
         </article>
       ))}
     </section>

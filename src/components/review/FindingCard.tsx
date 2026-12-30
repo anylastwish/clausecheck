@@ -19,6 +19,18 @@ export function WordingSource({ kind }: { kind: Decision["kind"] }) {
   );
 }
 
+/** Accepting a suggestion must never look as if it solved everything. */
+export function RemainingRisk({ text }: { text: string }) {
+  return (
+    <p data-remaining-risk className="mt-3 flex gap-2.5 rounded-lg border-2 border-foreground bg-white p-3">
+      <Icon name="info" className="mt-0.5 size-5" />
+      <span>
+        <strong>Still open after this change:</strong> {text}
+      </span>
+    </p>
+  );
+}
+
 const afterDecision: Record<Decision["kind"], string> = {
   accepted: "The suggested wording replaces the original.",
   edited: "Your wording replaces the original. It has not been checked against the rules.",
@@ -93,10 +105,13 @@ export function FindingCard({
           <div className="grid gap-3">
             <Wording title="Original">{finding.quote}</Wording>
             <p className="text-sm text-app-muted">
-              No wording is suggested, because the right answer depends on your company.
+              {finding.couldNotCheck
+                ? "No wording is suggested, because the AI could not finish this clause."
+                : "No wording is suggested, because the right answer depends on your company."}
             </p>
           </div>
         )}
+        {finding.remainingRisk && decision?.kind !== "edited" && <RemainingRisk text={finding.remainingRisk} />}
         {finding.suggestionNote && !wording && (
           <p className="mt-2 text-sm font-medium">{finding.suggestionNote}</p>
         )}
@@ -120,6 +135,18 @@ export function FindingCard({
           Why this label?
         </summary>
         <p className="pb-2">{finding.whyLabel}</p>
+        {finding.checks && finding.checks.length > 0 && (
+          <ul className="grid gap-2 pb-2 text-[0.95rem]">
+            {finding.checks
+              .filter(({ passed }) => passed !== null)
+              .map(({ name, passed, note }) => (
+                <li key={name}>
+                  <strong className="font-semibold">{passed ? "Yes" : "No"}:</strong> {name}
+                  {note && <span className="block text-app-muted">{note}</span>}
+                </li>
+              ))}
+          </ul>
+        )}
       </details>
 
       <div className="mt-2 border-t border-app-line pt-4">

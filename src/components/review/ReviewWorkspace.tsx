@@ -5,14 +5,19 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   allItems,
   changeSummary,
+  mergeRetry,
   newWording,
   plural,
+  retryableClauses,
+  uncheckedCount,
   undecidedItems,
   type Decision,
   type Decisions,
   type LabelFilter,
 } from "@/lib/decisions";
-import type { ReviewResult } from "@/lib/reviewTypes";
+import { startLiveReview } from "@/lib/liveReview";
+import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
+import { clauseEdits } from "@/lib/textEdits";
 import { AppButton, appButtonClass } from "./AppButton";
 import { AppLink } from "./AppLink";
 import { ChangesTab } from "./ChangesTab";
@@ -25,15 +30,30 @@ import { OverviewTab } from "./OverviewTab";
 import { RulebookTab } from "./RulebookTab";
 import { Stepper } from "./Stepper";
 import { TopBar } from "./TopBar";
+import { UncheckedNotice } from "./UncheckedNotice";
 
 const tabs = ["Overview", "Clauses", "Changes", "Rulebook"] as const;
 type Tab = (typeof tabs)[number];
 
-type OpenDialog = { name: "download" } | { name: "clear"; action: string; href: string | null } | null;
+type OpenDialog = { name: "download" } | { name: "clear"; action: string; then: () => void } | null;
 
 /** Decisions live only in this component's memory. Nothing is stored. */
-export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; isExample: boolean }) {
+export function ReviewWorkspace({
+  initial,
+  input,
+  savedOn,
+  onSaved,
+}: {
+  initial: ReviewResult;
+  /** Kept in memory for the Word download and for a retry. */
+  input: ReviewInput;
+  /** Date of the recorded run, or null for a live result. */
+  savedOn: string | null;
+  /** Opens the saved example. Only given for the sample contract. */
+  onSaved?: () => void;
+}) {
   const router = useRouter();
+  const [result, setResult] = useState(initial);
   const [tab, setTab] = useState<Tab>("Overview");
   const [decisions, setDecisions] = useState<Decisions>({});
   const [drafts, setDrafts] = useState<Drafts>({});
@@ -41,10 +61,24 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
   const [query, setQuery] = useState("");
   const [openClause, setOpenClause] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [retry, setRetry] = useState<{ progress: ReviewProgress | null } | null>(null);
+  const [retryError, setRetryError] = useState<ReviewError | null>(null);
+  const retrying = useRef<AbortController | null>(null);
   const tabList = useRef<HTMLDivElement>(null);
+
+  const isSaved = savedOn !== null;
+  const touched = (findingId: string) => decisions[findingId] !== undefined || drafts[findingId] !== undefined;
+  // The retry finishes later, so it needs the decisions of that moment.
+  const latestTouched = useRef(touched);
+  useEffect(() => {
+    latestTouched.current = touched;
+  });
+  useEffect(() => () => retrying.current?.abort(), []);
 
   const items = allItems(result);
   const undecided = undecidedItems(result, decisions);
+  const unchecked = uncheckedCount(result);
   const decided = items.length - undecided.length;
   const unsaved = Object.values(drafts).filter((draft) => draft !== undefined).length;
   const forLegal = items.filter(({ finding }) => decisions[finding.id]?.kind === "legal").length;
@@ -59,6 +93,25 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasWork]);
+
+  async function retryUnchecked() {
+    const controller = new AbortController();
+    retrying.current = controller;
+    setRetryError(null);
+    setRetry({ progress: null });
+    try {
+      const outcome = await startLiveReview(input, {
+        signal: controller.signal,
+        only: retryableClauses(result, touched).map(({ id }) => id),
+        onProgress: (progress) => setRetry({ progress }),
+      });
+      if (outcome.ok) setResult((now) => mergeRetry(now, outcome.result, latestTouched.current));
+      else setRetryError(outcome.error);
+    } catch {
+      // Cancelled by the user. Everything stays as it was.
+    }
+    setRetry(null);
+  }
 
   function setDraft(findingId: string, text: string | undefined) {
     setDrafts((now) => ({ ...now, [findingId]: text }));
@@ -89,19 +142,51 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
 
   function goTo(href: string): boolean {
     if (!hasWork) return false;
-    setDialog({ name: "clear", action: "Leave this review", href });
+    setDialog({ name: "clear", action: "Leave this review", then: () => router.push(href) });
     return true;
   }
 
-  function downloadSummary() {
-    const blob = new Blob(["\uFEFF", changeSummary(result, decisions, isExample)], {
-      type: "text/plain;charset=utf-8",
-    });
+  function save(parts: BlobPart[], type: string, name: string) {
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = isExample ? "example-change-summary.txt" : "change-summary.txt";
+    link.href = URL.createObjectURL(new Blob(parts, { type }));
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function downloadSummary() {
+    save(
+      ["\uFEFF", changeSummary(result, decisions, isSaved)],
+      "text/plain;charset=utf-8",
+      isSaved ? "saved-example-change-summary.txt" : "change-summary.txt",
+    );
+  }
+
+  /** The Word file is made in the browser, so the contract is not sent again. */
+  async function downloadWord() {
+    setDownloadError(null);
+    try {
+      const { exportContract, fileName } = await import("@/lib/exportContract");
+      const source =
+        input.kind === "file"
+          ? { kind: "file" as const, bytes: new Uint8Array(await input.file.arrayBuffer()) }
+          : input;
+      const bytes = exportContract(source, result, decisions);
+      save(
+        [bytes as BlobPart],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        fileName(result.contractName),
+      );
+      setDialog(null);
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error && error.name === "NotReadableError"
+          ? "Your original file was moved or changed. Put it back, or start a new review."
+          : error instanceof Error && error.message
+            ? error.message
+            : "The Word file could not be created.",
+      );
+    }
   }
 
   function moveTab(event: KeyboardEvent) {
@@ -161,14 +246,34 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
           </ol>
         </nav>
 
-        {isExample && (
+        {isSaved && (
           <div className="flex gap-3 rounded-xl border border-app-blue bg-app-blue-soft px-4 py-3">
             <Icon name="info" className="mt-0.5 size-5 text-app-blue" />
             <p>
-              <strong>Example data.</strong> These results were prepared by hand for the sample
-              contract. No AI was used.
+              <strong>Saved example, not a live result.</strong> The AI gave these results for the sample
+              contract on {savedOn}.
             </p>
           </div>
+        )}
+        {(result.warnings ?? []).map((warning) => (
+          <div key={warning} data-warning className="flex gap-3 rounded-xl border border-foreground bg-white px-4 py-3">
+            <Icon name="info" className="mt-0.5 size-5" />
+            <p>{warning}</p>
+          </div>
+        ))}
+        {(unchecked > 0 || retry) && !isSaved && (
+          <UncheckedNotice
+            unchecked={unchecked}
+            retryable={retryableClauses(result, touched).length}
+            problem={retryError ?? result.problem ?? null}
+            retry={retry}
+            onRetry={retryUnchecked}
+            onCancel={() => retrying.current?.abort()}
+            onSaved={
+              onSaved &&
+              (() => (hasWork ? setDialog({ name: "clear", action: "Open the saved example", then: onSaved }) : onSaved()))
+            }
+          />
         )}
 
         <section aria-labelledby="contract-title" className="card flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-6">
@@ -201,10 +306,12 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
               <AppButton
               variant="primary"
               className="flex-1 flex-wrap gap-y-0.5 py-1.5 sm:flex-none"
-              onClick={() => setDialog({ name: "download" })}
+              onClick={() => {
+                setDownloadError(null);
+                setDialog({ name: "download" });
+              }}
             >
               Download contract
-              <span className="rounded-full bg-white px-2 py-0.5 text-xs text-app-blue">Coming later</span>
             </AppButton>
             <MoreMenu
               actions={[
@@ -212,7 +319,7 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
                 {
                   text: "Start over",
                   onClick: () =>
-                    hasWork ? setDialog({ name: "clear", action: "Start over", href: null }) : reset(),
+                    hasWork ? setDialog({ name: "clear", action: "Start over", then: () => {} }) : reset(),
                 },
               ]}
             />
@@ -251,7 +358,7 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
           </div>
           {/* On a phone the stepper is tall, so it shows on the Overview only. */}
           <div className={tab === "Overview" ? "" : "hidden md:block"}>
-            <Stepper left={undecided.length} forLegal={forLegal} isExample={isExample} />
+            <Stepper left={undecided.length} forLegal={forLegal} unchecked={unchecked} isSaved={isSaved} />
           </div>
         </div>
 
@@ -292,7 +399,7 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
           decisions={decisions}
           drafts={drafts}
           left={undecided.length}
-          isExample={isExample}
+          isSaved={isSaved}
           onDecide={decide}
           onDraft={setDraft}
           onOpen={setOpenClause}
@@ -302,7 +409,12 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
       {dialog?.name === "download" && (
         <DownloadDialog
           undecided={undecided}
-          forLegal={forLegal}
+          forLegal={items.filter(({ finding }) => decisions[finding.id]?.kind === "legal")}
+          changes={changes}
+          clauses={result.clauses.map((clause) => ({ clause, edits: clauseEdits(clause.text, clause, decisions) }))}
+          error={downloadError}
+          onDownload={downloadWord}
+          onSummary={downloadSummary}
           onClose={() => setDialog(null)}
           onOpenClause={(clauseId) => {
             setDialog(null);
@@ -317,9 +429,8 @@ export function ReviewWorkspace({ result, isExample }: { result: ReviewResult; i
           action={dialog.action}
           onClose={() => setDialog(null)}
           onConfirm={() => {
-            const { href } = dialog;
             reset();
-            if (href) router.push(href);
+            dialog.then();
           }}
         />
       )}

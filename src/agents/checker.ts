@@ -38,9 +38,9 @@ const system = `You are a strict, independent checker of contract changes for th
 
 For each item:
 - original: judge the original first, by yourself. "breaks-rule": it states a wrong number, a wrong owner or a duty on one side only. "too-vague-to-say": it leaves the matter open, with words such as "reasonable", "where appropriate" or "industry practice".
-- requirements: split the rule into every separate thing it asks for, and test each one against the new wording. Compare numbers with care: a period shorter than the rule's minimum is not met. Something the new wording does not state is not met.
+- requirements: split the rule into every separate thing it asks for, and test each one against the new wording. Compare numbers with care: a period shorter than the rule's minimum is not met. Something the new wording does not state is not met. A new right or protection counts only when it is a complete statement with who, what and the condition. A loose phrase hung on a long sentence can be read as belonging to another part of it, so then it is not met.
 - nothingElseChanged: is every difference needed to meet this rule? Changing another number, right, duty or party fails. Leaving another problem untouched is fine: this item is only about this rule.
-- remainingRisk: read the new wording once more for the customer. Does it still allow the vendor something harmful, outside this rule? This does not make the change fail. Ordinary terms are not a risk.
+- remainingRisk: read the new wording once more for the customer. Does it still allow the vendor something harmful, outside this rule, such as free use of something that now belongs to the customer? This does not make the change fail. Ordinary terms are not a risk.
 - clear: is the new wording complete, unambiguous and free of placeholders?
 
 The rule may call the customer by its company name. The contract calls it by a defined term, such as "Customer".

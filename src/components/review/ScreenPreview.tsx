@@ -3,7 +3,7 @@
 import { ErrorScreen } from "./ErrorScreen";
 import { WorkingScreen } from "./WorkingScreen";
 
-/** Development only: shows screens that cannot be reached until the engine exists. */
+/** Development only: shows two screens without running a review. */
 export function ScreenPreview({ name }: { name: "working" | "error" }) {
   return name === "working" ? (
     <WorkingScreen

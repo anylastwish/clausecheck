@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { exampleReview } from "@/data/exampleReview";
-import { startLiveReview } from "@/lib/liveReview";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadSample, startLiveReview } from "@/lib/liveReview";
 import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
 import { ErrorScreen } from "./ErrorScreen";
 import { ReviewWorkspace } from "./ReviewWorkspace";
@@ -12,48 +12,105 @@ import { WorkingScreen } from "./WorkingScreen";
 type Screen =
   | { name: "start" }
   | { name: "working"; progress: ReviewProgress }
-  | { name: "error"; error: ReviewError; input: ReviewInput }
-  | { name: "review"; result: ReviewResult };
+  | { name: "error"; error: ReviewError; input: ReviewInput | null }
+  | { name: "review"; result: ReviewResult; input: ReviewInput; savedOn: string | null };
+
+const notStarted: ReviewProgress = { split: "waiting", review: "waiting", redline: "waiting", check: "waiting", label: "waiting" };
+
+const brokenSample: ReviewError = {
+  title: "The sample contract did not load",
+  message: "Check your internet connection, then try again.",
+  canRetry: true,
+};
 
 export function ReviewApp({ sample }: { sample: boolean }) {
-  const [screen, setScreen] = useState<Screen>({ name: "start" });
+  const router = useRouter();
+  const [screen, setScreen] = useState<Screen>(sample ? { name: "working", progress: notStarted } : { name: "start" });
   const [text, setText] = useState("");
+  const running = useRef<AbortController | null>(null);
 
-  // Example results are reachable only through the sample link.
-  if (sample) return <ReviewWorkspace result={exampleReview} isExample />;
+  /** null means: load the sample first. */
+  const start = useCallback(async (given: ReviewInput | null) => {
+    running.current?.abort();
+    const controller = new AbortController();
+    running.current = controller;
+    const { signal } = controller;
+    let input = given;
+    setScreen({ name: "working", progress: notStarted });
+    try {
+      input ??= await loadSample(signal);
+      const outcome = await startLiveReview(input, {
+        signal,
+        onProgress: (progress) => {
+          if (!signal.aborted) setScreen({ name: "working", progress });
+        },
+      });
+      if (signal.aborted) return;
+      setScreen(
+        outcome.ok
+          ? { name: "review", result: outcome.result, input, savedOn: null }
+          : { name: "error", error: outcome.error, input },
+      );
+    } catch {
+      if (!signal.aborted) setScreen({ name: "error", error: brokenSample, input });
+    }
+  }, []);
 
-  async function start(input: ReviewInput) {
-    const outcome = await startLiveReview(input, (progress) =>
-      setScreen({ name: "working", progress }),
-    ).catch(() => ({
-      ok: false as const,
-      error: {
-        title: "The review stopped",
-        message: "Something went wrong before the review finished. No results were saved.",
-        canRetry: true,
-      },
-    }));
-    setScreen(
-      outcome.ok
-        ? { name: "review", result: outcome.result }
-        : { name: "error", error: outcome.error, input },
-    );
+  // The sample link starts a review by itself. The short wait stops React's development-only
+  // double start from using the free quota twice.
+  useEffect(() => {
+    const timer = sample ? setTimeout(() => start(null)) : undefined;
+    return () => {
+      clearTimeout(timer);
+      running.current?.abort();
+    };
+  }, [sample, start]);
+
+  function cancel() {
+    running.current?.abort();
+    if (sample) router.push("/review");
+    else setScreen({ name: "start" });
   }
+
+  /** A recorded real result. Only ever offered for the sample contract. */
+  async function openSaved() {
+    running.current?.abort();
+    try {
+      const [{ default: saved }, input] = await Promise.all([
+        import("@/data/savedSample.json"),
+        loadSample(new AbortController().signal),
+      ]);
+      setScreen({ name: "review", result: saved.result as ReviewResult, input, savedOn: saved.recordedOn });
+    } catch {
+      setScreen({ name: "error", error: brokenSample, input: null });
+    }
+  }
+
+  const back = () => (sample ? router.push("/review") : setScreen({ name: "start" }));
 
   switch (screen.name) {
     case "start":
       return <StartScreen text={text} onText={setText} onStart={start} />;
     case "working":
-      return <WorkingScreen progress={screen.progress} />;
+      return <WorkingScreen progress={screen.progress} isSample={sample} onCancel={cancel} />;
     case "error":
       return (
         <ErrorScreen
           error={screen.error}
           onRetry={() => start(screen.input)}
-          onBack={() => setScreen({ name: "start" })}
+          onBack={back}
+          onSaved={sample ? openSaved : undefined}
         />
       );
     case "review":
-      return <ReviewWorkspace result={screen.result} isExample={false} />;
+      return (
+        <ReviewWorkspace
+          key={screen.savedOn ?? "live"}
+          initial={screen.result}
+          input={screen.input}
+          savedOn={screen.savedOn}
+          onSaved={sample && !screen.savedOn ? openSaved : undefined}
+        />
+      );
   }
 }

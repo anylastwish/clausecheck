@@ -1,8 +1,9 @@
-import { findRule, playbookRules, type RuleId } from "../data/playbook.ts";
+import { findRule, playbookRules, ruleForAi, type RuleId } from "../data/playbook.ts";
 import { AiError, askAi } from "../lib/ai.ts";
 import type {
   Clause,
   ContractDetails,
+  ReviewError,
   ReviewOutcome,
   ReviewProgress,
   ReviewStepId,
@@ -13,7 +14,7 @@ import { jurisdictionPlaceholder, writeRedlines, type RedlineTask } from "../age
 import { reviewClauses, type ReviewerAnswer, type ReviewerFinding } from "../agents/reviewer.ts";
 import type { AgentContext, Ask } from "../agents/shared.ts";
 import type { RuleLookup } from "../tools/lookupRules.ts";
-import { decideClause, decideFinding, isClearBreach, uncheckedClause, type FixEvidence } from "./decision.ts";
+import { decideClause, decideFinding, isClearBreach, uncheckedClause, type FixEvidence, type OpenRisk } from "./decision.ts";
 import { splitContract, type SplitClause } from "./splitter.ts";
 import { verifyQuote, type QuoteCheck } from "./verifyQuote.ts";
 
@@ -38,6 +39,10 @@ export type Trace = (step: string, data: unknown) => void;
 export type RunOptions = {
   ask?: Ask;
   timeLimitMs?: number;
+  /** Stops the review, for example when the user cancels. */
+  signal?: AbortSignal;
+  /** Review only these clause ids, to retry the ones that could not be checked. */
+  only?: string[];
   onProgress?: (progress: ReviewProgress) => void;
   onTrace?: Trace;
 };
@@ -75,14 +80,19 @@ function mergeSameRule(items: Work[]): Work[] {
   const merged: Work[] = [];
   for (const item of items) {
     const { finding, quote, clause } = item;
+    const overlaps = (other: Work) =>
+      other.quote.found && quote.found && other.quote.start < quote.end && quote.start < other.quote.end;
+    // Rules that never get new wording cannot get the same wording twice, so separate problems stay separate.
+    const getsWording = !findRule(finding.rule)?.ambiguity || finding.rule === "governing-law";
     const twin = merged.find(
       (other) =>
         finding.rule !== "no-rule" &&
         other.clause === clause &&
         other.finding.rule === finding.rule &&
-        other.finding.verdict === finding.verdict &&
         other.quote.found &&
-        quote.found,
+        quote.found &&
+        // A clear breach also covers a doubt about the same words: its fix must meet the whole rule.
+        (overlaps(other) || (getsWording && other.finding.verdict === finding.verdict)),
     );
     if (!twin || !twin.quote.found || !quote.found) {
       merged.push(item);
@@ -91,11 +101,42 @@ function mergeSameRule(items: Work[]): Work[] {
     const start = Math.min(twin.quote.start, quote.start);
     const end = Math.max(twin.quote.end, quote.end);
     twin.quote = { found: true, exact: clause.text.slice(start, end), once: twin.quote.once && quote.once, start, end };
-    if (twin.finding.problem !== finding.problem) {
-      twin.finding = { ...twin.finding, problem: `${twin.finding.problem} ${finding.problem}` };
-    }
+    const [main, extra] = finding.verdict === "broken" && twin.finding.verdict !== "broken" ? [finding, twin.finding] : [twin.finding, finding];
+    twin.finding = main.problem === extra.problem ? main : { ...main, problem: `${main.problem} ${extra.problem}` };
   }
   return merged;
+}
+
+/**
+ * Harmful things the AI noticed but that nobody would look at otherwise. Code compares the words:
+ * it does not trust the AI to say whether a finding already deals with them.
+ */
+function openRisks(clause: SplitClause, gains: ReviewerAnswer["clauses"][number]["vendorGains"], own: Work[]): OpenRisk[] {
+  const risks: (OpenRisk & { start: number; end: number })[] = [];
+  for (const { what, quote, rule, harmful } of gains) {
+    if (!harmful) continue;
+    // A clear, complete rule settles this: the wording follows it, or there is a finding on that rule.
+    const settledBy = findRule(rule);
+    if (settledBy && !settledBy.ambiguity && !settledBy.partial) continue;
+    const place = verifyQuote(clause.text, quote);
+    const { start, end } = place.found ? place : { start: 0, end: clause.text.length };
+    const covering = own.filter((item) => item.quote.found && item.quote.start < end && start < item.quote.end);
+    // Without new wording, a person reads those words anyway. With new wording, the words may still stand in it.
+    const isOpen = covering.every(
+      (item) => item.fix.state === "passed" && (!place.found || verifyQuote(item.fix.wording, quote).found),
+    );
+    if (!isOpen || risks.some((risk) => risk.start < end && start < risk.end)) continue;
+    const fixed = covering.find((item) => item.fix.state === "passed");
+    if (fixed?.fix.state === "passed") fixed.fix.remainingRisk ??= what;
+    risks.push({ risk: what, quote: place.found && place.once ? place.exact : clause.text, start, end });
+  }
+  // The Checker reads the new wording too. One warning per passage is enough.
+  for (const { fix, quote } of own) {
+    if (fix.state !== "passed" || !fix.remainingRisk || !quote.found) continue;
+    if (risks.some((risk) => risk.start < quote.end && quote.start < risk.end)) continue;
+    risks.push({ risk: fix.remainingRisk, quote: quote.exact, start: quote.start, end: quote.end });
+  }
+  return risks;
 }
 
 /** Keeps a detail only when its numbers, or for a party its exact name, are in the contract. */
@@ -126,13 +167,19 @@ function trustedDetails(answers: ReviewerAnswer[], contract: string): ContractDe
 const describe = (error: unknown) =>
   error instanceof AiError ? error.title : "An unexpected error stopped this step";
 
+function asReviewError(error: unknown): ReviewError {
+  const { title, message, canRetry } = error instanceof AiError ? error : new AiError("bad-answer");
+  return { title, message, canRetry };
+}
+
 /** Contract text in, labelled review out. Errors in single steps lower labels to yellow; they never hide a clause. */
 export async function runReview(
   contract: string,
   options: RunOptions = {},
 ): Promise<{ outcome: ReviewOutcome; report: RunReport }> {
   const started = Date.now();
-  const signal = AbortSignal.timeout(options.timeLimitMs ?? timeLimitMs);
+  const timeout = AbortSignal.timeout(options.timeLimitMs ?? timeLimitMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const trace: Trace = options.onTrace ?? (() => {});
   const report: RunReport = {
     seconds: 0,
@@ -173,10 +220,20 @@ export async function runReview(
       error: { title: "This contract could not be split into clauses", message: split.message, canRetry: false },
     });
   }
-  const clauses = [...split.clauses];
+  let clauses = [...split.clauses];
   // Text before clause 1 is normally just names. If it touches a rule, it is reviewed like a clause.
   if (playbookRules.some(({ signals }) => signals.test(split.preamble))) {
     clauses.unshift({ id: "c0", number: 0, title: "Opening text", text: split.preamble });
+  }
+  if (options.only) {
+    clauses = clauses.filter(({ id }) => options.only!.includes(id));
+    if (clauses.length === 0) {
+      step("split", "failed");
+      return finish({
+        ok: false,
+        error: { title: "These clauses were not found", message: "Start the review again.", canRetry: false },
+      });
+    }
   }
   step("split", "done");
   trace("split", clauses);
@@ -219,8 +276,7 @@ export async function runReview(
   );
   if (reviewed.size === 0) {
     step("review", "failed");
-    const known = firstError instanceof AiError ? firstError : new AiError("bad-answer");
-    return finish({ ok: false, error: { title: known.title, message: known.message, canRetry: known.canRetry } });
+    return finish({ ok: false, error: asReviewError(firstError) });
   }
   step("review", "done");
 
@@ -240,7 +296,8 @@ export async function runReview(
   // 4 and 5. Redline (AI agent 2), then check (AI agent 3), with one retry
   const breaches = work.filter(isClearBreach);
   const drafts = work.filter(({ finding, quote }) => finding.rule === "governing-law" && quote.found && quote.once);
-  await fixAndCheck(breaches, drafts, { step, context, report, trace });
+  const fixError = await fixAndCheck(breaches, drafts, { step, context, report, trace });
+  firstError ??= fixError;
 
   // 6. Decide (code)
   step("label", "running");
@@ -248,25 +305,12 @@ export async function runReview(
     const failure = failures.get(clause.id);
     const found = reviewed.get(clause.id);
     if (failure || !found) return uncheckedClause(clause, failure ?? "The AI's answer skipped this clause.");
-    const { topics, vendorGains, findings: reported } = found.answer;
+    const { topics, vendorGains } = found.answer;
     const own = work.filter((item) => item.clause === clause);
-    // Not trusted: a link to a finding that does not exist, or a second gain on one finding that was not fixed.
-    // For a fixed finding, the Checker has read the new wording and says which risk is left.
-    const linked = new Set<number>();
-    const unreported = vendorGains
-      .filter(({ harmful, findingNumber }) => {
-        if (!harmful) return false;
-        const target = reported[findingNumber - 1];
-        if (!target) return true;
-        if (own.some(({ finding, fix }) => finding.rule === target.rule && fix.state === "passed")) return false;
-        if (linked.has(findingNumber)) return true;
-        linked.add(findingNumber);
-        return false;
-      })
-      .map(({ what }) => what);
-    for (const { fix } of own) if (fix.state === "passed" && fix.remainingRisk) unreported.push(fix.remainingRisk);
+    // First the risks: they can add a warning to a suggestion.
+    const risks = openRisks(clause, vendorGains, own);
     const findings = own.map((item) => decideFinding(item.id, clause, item));
-    return decideClause(clause, topics, found.lookedUp, findings, unreported);
+    return decideClause(clause, topics, found.lookedUp, findings, risks);
   });
   step("label", "done");
 
@@ -277,6 +321,7 @@ export async function runReview(
       preamble: split.preamble,
       details: trustedDetails(answers, contract),
       clauses: decided,
+      problem: firstError ? asReviewError(firstError) : null,
     },
   });
 }
@@ -296,18 +341,19 @@ async function fixAndCheck(
     id: item.id,
     clause: item.clause.text,
     original: item.quote.found ? item.quote.exact : "",
-    rule: findRule(item.finding.rule)!.rule,
+    rule: ruleForAi(findRule(item.finding.rule)!),
     problem: item.finding.problem,
     mode,
   });
 
   let open = breaches.map((item) => ({ item, task: task(item, "fix") }));
   let draftTasks = drafts.map((item) => ({ item, task: task(item, "draft") }));
-  let failed = false;
+  let failed: unknown;
 
   for (let attempt = 1; attempt <= 2 && open.length + draftTasks.length > 0; attempt++) {
     // Until proven otherwise, every open fix has failed.
-    const fail = (item: Work, reason: string) => (item.fix = { state: "failed", attempts: attempt, reason });
+    const fail = (item: Work, reason: string, noAnswer = false) =>
+      (item.fix = { state: "failed", attempts: attempt, reason, noAnswer });
     let wordings: Map<string, string>;
     step("redline", "running");
     try {
@@ -315,9 +361,9 @@ async function fixAndCheck(
       trace(`redliner, attempt ${attempt}`, Object.fromEntries(wordings));
       step("redline", "done");
     } catch (error) {
-      failed = true;
+      failed = error;
       report.problems.push(`Redliner, attempt ${attempt}: ${describe(error)}`);
-      open.forEach(({ item }) => fail(item, `No new wording: ${describe(error)}.`));
+      open.forEach(({ item }) => fail(item, `No new wording: ${describe(error)}.`, true));
       step("redline", "failed");
       break;
     }
@@ -359,9 +405,9 @@ async function fixAndCheck(
         }
         step("check", "done");
       } catch (error) {
-        failed = true;
+        failed = error;
         report.problems.push(`Checker, attempt ${attempt}: ${describe(error)}`);
-        toCheck.forEach(({ id }) => fail(open.find(({ item }) => item.id === id)!.item, `Not checked: ${describe(error)}.`));
+        toCheck.forEach(({ id }) => fail(open.find(({ item }) => item.id === id)!.item, `Not checked: ${describe(error)}.`, true));
         step("check", "failed");
         break;
       }
@@ -377,4 +423,5 @@ async function fixAndCheck(
     step("redline", "done");
     step("check", "done");
   }
+  return failed;
 }

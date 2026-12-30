@@ -1,57 +1,119 @@
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import { plural, type Item } from "@/lib/decisions";
+import type { Clause } from "@/lib/reviewTypes";
+import { applyEdits, type ClauseEdits } from "@/lib/textEdits";
 import { AppButton } from "./AppButton";
 import { Modal } from "./Modal";
+
+type OpenClause = (clauseId: string) => void;
+
+function ItemList({ title, items, onOpenClause }: { title: string; items: Item[]; onOpenClause: OpenClause }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="mt-4">
+      <h3 className="font-semibold">
+        {title} ({items.length})
+      </h3>
+      <ul className="mt-1 border-y border-app-line">
+        {items.map(({ clause, finding }) => (
+          <li key={finding.id} className="border-b border-app-line last:border-0">
+            <button
+              type="button"
+              onClick={() => onOpenClause(clause.id)}
+              className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-lg px-1 py-3 text-left hover:bg-app-blue-soft"
+            >
+              <span className="min-w-0 flex-1 basis-48">
+                <span className="block text-sm text-app-muted">
+                  Clause {clause.number}, {clause.title}
+                </span>
+                <span className="block font-medium">{finding.title}</span>
+              </span>
+              <StatusLabel status={finding.label} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function DownloadDialog({
   undecided,
   forLegal,
+  changes,
+  clauses,
+  error,
   onOpenClause,
+  onDownload,
+  onSummary,
   onClose,
 }: {
   undecided: Item[];
-  forLegal: number;
-  onOpenClause: (clauseId: string) => void;
+  forLegal: Item[];
+  changes: number;
+  clauses: { clause: Clause; edits: ClauseEdits }[];
+  error: string | null;
+  onOpenClause: OpenClause;
+  onDownload: () => void;
+  onSummary: () => void;
   onClose: () => void;
 }) {
+  const conflicts = clauses.filter(({ edits }) => !edits.ok);
   return (
     <Modal labelledBy="download-title" onClose={onClose}>
       <div className="p-5 md:p-6">
         <h2 id="download-title" className="text-xl font-semibold">
-          {undecided.length > 0 ? `${plural(undecided.length, "item")} still to decide` : "Every item is decided"}
+          Download the contract
         </h2>
-        {undecided.length > 0 && (
-          <ul className="mt-3 border-y border-app-line">
-            {undecided.map(({ clause, finding }) => (
-              <li key={finding.id} className="border-b border-app-line last:border-0">
-                <button
-                  type="button"
-                  onClick={() => onOpenClause(clause.id)}
-                  className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-lg px-1 py-3 text-left hover:bg-app-blue-soft"
-                >
-                  <span className="min-w-0 flex-1 basis-48">
-                    <span className="block text-sm text-app-muted">
-                      Clause {clause.number}, {clause.title}
-                    </span>
-                    <span className="block font-medium">{finding.title}</span>
-                  </span>
-                  <StatusLabel status={finding.label} />
-                </button>
-              </li>
-            ))}
-          </ul>
+        <p className="mt-2">
+          The Word file has {changes > 0 ? plural(changes, "change") : "no changes"}. All other wording
+          stays as it was.
+        </p>
+
+        {conflicts.map(({ clause, edits }) => (
+          <div key={clause.id} data-conflict role="alert" className="mt-4 rounded-lg border-2 border-foreground p-3">
+            <p>
+              <strong>
+                Clause {clause.number}, {clause.title}: two changes touch the same words.
+              </strong>{" "}
+              Undo or edit one of them first
+              {!edits.ok && `: ${edits.findings.map(({ title }) => `"${title}"`).join(" and ")}`}.
+            </p>
+            <AppButton className="mt-2" onClick={() => onOpenClause(clause.id)}>
+              Open clause {clause.number}
+            </AppButton>
+          </div>
+        ))}
+        {clauses.map(({ clause, edits }) =>
+          edits.ok && edits.combined ? (
+            <div key={clause.id} data-combined className="mt-4 rounded-lg border border-app-line p-3">
+              <p>
+                <strong>Clause {clause.number}: several changes were combined.</strong> Read the result:
+              </p>
+              <p className="mt-2 leading-relaxed whitespace-pre-line">{applyEdits(clause.text, edits.edits)}</p>
+            </div>
+          ) : null,
         )}
-        {forLegal > 0 && (
-          <p className="mt-3">
-            {plural(forLegal, "item is", "items are")} marked for legal. Get their answer before you sign.
+
+        <ItemList title="Not decided, original wording stays" items={undecided} onOpenClause={onOpenClause} />
+        <ItemList title="Waiting for legal, original wording stays" items={forLegal} onOpenClause={onOpenClause} />
+        {undecided.length + forLegal.length > 0 && (
+          <p className="mt-3 text-sm text-app-muted">
+            These open points are not written in the Word file. You find them in the change summary.
           </p>
         )}
-        <p className="mt-4 rounded-lg bg-app-blue-soft p-3">
-          <strong>The Word download is not available yet.</strong> It comes in a later step, so no file
-          was created. You can download the change summary from the menu.
+
+        <p role="alert" className="mt-3 font-medium text-label-red empty:hidden">
+          {error}
         </p>
-        <div className="mt-5 flex justify-end">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <AppButton onClick={onClose}>Close</AppButton>
+          <AppButton onClick={onSummary}>Download change summary</AppButton>
+          {conflicts.length === 0 && (
+            <AppButton variant="primary" onClick={onDownload}>
+              Download Word file
+            </AppButton>
+          )}
         </div>
       </div>
     </Modal>

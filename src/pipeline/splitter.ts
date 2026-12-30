@@ -1,7 +1,17 @@
 export type SplitClause = { id: string; number: number; title: string; text: string };
 
 export type SplitResult =
-  | { ok: true; contractName: string; preamble: string; clauses: SplitClause[] }
+  | {
+      ok: true;
+      contractName: string;
+      /** false when the first line was not a title, so the name is a general one. */
+      hasName: boolean;
+      preamble: string;
+      clauses: SplitClause[];
+      /** The input with plain line ends, and where each clause (number and title included) stands in it. */
+      source: string;
+      regions: Record<string, { start: number; end: number }>;
+    }
   | { ok: false; message: string };
 
 /** `raw` is everything the clause came from, so we can prove nothing was lost. */
@@ -107,5 +117,11 @@ export function splitContract(input: string): SplitResult {
   });
   if (whole !== compact(source) || !kept) return unreliable("Some text would have been lost.");
 
-  return { ok: true, contractName, preamble, clauses };
+  const lineStart = (line: number) => lines.slice(0, line).reduce((sum, { length }) => sum + length + 1, 0);
+  const bounds = [...starts.map(({ line }) => lineStart(line)), source.length];
+  const regions = Object.fromEntries([
+    ["c0", { start: 0, end: bounds[0] }],
+    ...clauses.map(({ id }, index) => [id, { start: bounds[index], end: bounds[index + 1] }]),
+  ]);
+  return { ok: true, contractName, hasName, preamble, clauses, source, regions };
 }

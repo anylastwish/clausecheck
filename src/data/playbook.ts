@@ -17,10 +17,14 @@ export type Rule = {
   short: string;
   plain: string;
   rule: string;
+  /** Extra explanation for the AI, where the rule's wording is easy to misread. */
+  meaning?: string;
   why: string;
   severity: "high" | "medium";
   /** Why the rule cannot settle the matter by itself. A finding on such a rule is always yellow. */
   ambiguity: string | null;
+  /** true when the rule covers only part of its topic, so following it does not settle everything. */
+  partial?: boolean;
   /** Reason for the Escalate tag when this rule is clearly broken. */
   escalate: string | null;
   /** Words showing that a clause touches this rule. Code uses them to catch a topic the AI skipped. */
@@ -59,6 +63,8 @@ export const playbookRules: readonly Rule[] = [
     short: "At least 30 days' notice, no penalty.",
     plain: "Automatic renewal comes with at least 30 days' notice, and can be cancelled without penalty.",
     rule: "Auto-renewal terms must include a notice period of at least 30 days before renewal, and must be cancellable without penalty.",
+    meaning:
+      "The customer can stop the renewal without paying anything. The contract must say that cancelling, or giving notice of non-renewal, is free of any penalty or fee. Saying that the contract renews without penalty is about renewing, not about cancelling, so it does not meet the rule. A clear sentence is: Giving notice of non-renewal is free of any penalty or fee.",
     why: "Silent auto-renewals with penalties trap the company into unwanted terms.",
     severity: "medium",
     ambiguity: null,
@@ -71,6 +77,9 @@ export const playbookRules: readonly Rule[] = [
     short: "Your data stays yours, or your customer's.",
     plain: "Your data stays your company's property, or your customer's where that applies.",
     rule: "Data ownership: all data processed under the agreement remains the property of Zycus (or its customer, where applicable).",
+    meaning:
+      "This rule is only about who owns the data. A permission for the other side to use the data is a separate matter: the rule does not settle it, and changing the owner does not remove it.",
+    partial: true,
     why: "Ambiguous data ownership clauses create downstream compliance and IP risk.",
     severity: "high",
     ambiguity: null,
@@ -120,4 +129,9 @@ export const ruleIds = playbookRules.map(({ id }) => id) as [RuleId, ...RuleId[]
 
 export function findRule(id: string | null): Rule | undefined {
   return playbookRules.find((rule) => rule.id === id);
+}
+
+/** The rule as the AI gets it: the exact wording, plus its meaning where that is easy to misread. */
+export function ruleForAi({ rule, meaning }: Rule): string {
+  return meaning ? `${rule} Meaning: ${meaning}` : rule;
 }

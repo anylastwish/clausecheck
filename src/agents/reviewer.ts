@@ -15,10 +15,8 @@ const finding = z.object({
 const vendorGain = z.object({
   what: z.string().describe("What the vendor gets, in one short, plain sentence"),
   harmful: z.boolean().describe("true when it is a real cost or risk to the customer"),
-  findingNumber: z
-    .number()
-    .int()
-    .describe("Number of the finding above (1 = first) whose correction would also remove this gain. 0 when no finding would"),
+  quote: z.string().describe("The words that give it, copied exactly from the clause. Only the part about this gain"),
+  rule: z.enum([...ruleIds, "no-rule"]).describe("The rule that settles this gain. no-rule when no rule speaks about it"),
 });
 
 const review = z.object({
@@ -58,7 +56,7 @@ How to work:
 Findings:
 - Make one finding per separate problem. One clause can have several. Never join two rules in one finding.
 - One sentence can hold several problems. Each needs its own finding, because fixing one does not fix the other.
-- After the findings, list vendorGains: every separate right, permission, exclusion or charge the clause gives the vendor. Link each to a finding only if correcting that finding would also remove it. Otherwise use 0. Be honest: a 0 is useful, a wrong link hides a risk.
+- After the findings, list vendorGains: every separate right, permission, exclusion or charge the clause gives the vendor. Two gains in one sentence are two entries, each with its own words as the quote.
 - Ordinary things, such as being paid on time or keeping its own confidential information safe, are not harmful.
 - quote: copy the complete sentence that causes the problem, character for character. Do not shorten or correct it.
 - verdict "broken": the wording clearly goes against the rule as written. Compare numbers with care.

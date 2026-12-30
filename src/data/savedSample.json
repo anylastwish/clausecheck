@@ -1,0 +1,487 @@
+{
+  "recordedOn": "30 December 2026",
+  "result": {
+    "contractName": "Vendor Services Agreement",
+    "preamble": "This Vendor Services Agreement (\"Agreement\") is entered into between Northwind Vendor Solutions Pvt. Ltd. (\"Vendor\") and Zycus Inc. (\"Customer\").",
+    "details": {
+      "vendor": "Northwind Vendor Solutions Pvt. Ltd.",
+      "customer": "Zycus Inc.",
+      "term": "12 months",
+      "renewal": "successive 12-month terms unless either party provides written notice of non-renewal at least 10 days prior",
+      "payment": "within 15 days of receipt",
+      "liabilityCap": "fees paid by customer in the three (3) months preceding the claim",
+      "governingLaw": null
+    },
+    "clauses": [
+      {
+        "id": "c1",
+        "number": 1,
+        "title": "Term and Termination",
+        "text": "This Agreement shall commence on the Effective Date and continue for an initial term of 12 months, automatically renewing for successive 12-month terms unless either party provides written notice of non-renewal at least 10 days prior to the end of the then-current term. Either party may terminate for convenience upon 7 days' written notice.",
+        "findings": [
+          {
+            "id": "c1-1",
+            "title": "Short non-renewal notice period",
+            "ruleId": "renewal",
+            "label": "red",
+            "escalateReason": null,
+            "quote": "This Agreement shall commence on the Effective Date and continue for an initial term of 12 months, automatically renewing for successive 12-month terms unless either party provides written notice of non-renewal at least 10 days prior to the end of the then-current term.",
+            "suggestion": "This Agreement shall commence on the Effective Date and continue for an initial term of 12 months, automatically renewing for successive 12-month terms unless either party provides written notice of non-renewal at least 30 days prior to the end of the then-current term. Giving notice of non-renewal is free of any penalty or fee.",
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "The non-renewal notice period is 10 days, which is less than the required 30 days. The auto-renewal terms do not state that cancellation or non-renewal is free of penalty or fee.",
+            "whyLabel": "The rule is clear, the quote is in the clause, and the new wording passed a separate check.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Auto-renewal terms must include a notice period of at least 30 days before renewal, and must be cancellable without penalty."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": true,
+                "note": "The new wording meets all requirements by providing a 30-day notice period and explicitly stating that giving notice is free of penalty or fee. (attempt 1)"
+              }
+            ]
+          },
+          {
+            "id": "c1-3",
+            "title": "Short termination notice period",
+            "ruleId": "termination",
+            "label": "red",
+            "escalateReason": null,
+            "quote": "Either party may terminate for convenience upon 7 days' written notice.",
+            "suggestion": "Either party may terminate for convenience upon 30 days' written notice.",
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "Termination for convenience requires at least 30 days' written notice, but this allows 7 days.",
+            "whyLabel": "The rule is clear, the quote is in the clause, and the new wording passed a separate check.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Termination for convenience requires at least 30 days' written notice."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": true,
+                "note": "The new wording correctly changes the notice period to 30 days. (attempt 1)"
+              }
+            ]
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c2",
+        "number": 2,
+        "title": "Fees and Payment",
+        "text": "Customer shall pay all invoiced amounts within 15 days of receipt. Late payments shall accrue interest at 2% per month.",
+        "findings": [
+          {
+            "id": "c2-1",
+            "title": "Short payment terms",
+            "ruleId": "payment",
+            "label": "red",
+            "escalateReason": "The payment rule says anything shorter than 30 days needs escalation.",
+            "quote": "Customer shall pay all invoiced amounts within 15 days of receipt.",
+            "suggestion": "Customer shall pay all invoiced amounts within 30 days of receipt.",
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "Payment terms are 15 days, which is shorter than the required Net 30.",
+            "whyLabel": "The rule is clear, the quote is in the clause, and the new wording passed a separate check.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Payment terms should be Net 30 or longer; anything shorter needs escalation."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": true,
+                "note": "The payment term has been extended to 30 days, meeting the rule. (attempt 1)"
+              }
+            ]
+          },
+          {
+            "id": "c2-2",
+            "title": "High late payment interest rate",
+            "ruleId": null,
+            "label": "yellow",
+            "escalateReason": null,
+            "quote": "Late payments shall accrue interest at 2% per month.",
+            "suggestion": null,
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "Late payments incur a high monthly interest rate that is not covered by the payment rule.",
+            "whyLabel": "A person should decide. No rule in the rulebook covers this wording.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": false,
+                "note": "No rule in the rulebook covers this wording."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": null,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": null,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": null,
+                "note": "The wording leaves room for doubt."
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": null,
+                "note": ""
+              }
+            ]
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c3",
+        "number": 3,
+        "title": "Limitation of Liability",
+        "text": "VENDOR'S TOTAL LIABILITY UNDER THIS AGREEMENT, WHETHER IN CONTRACT, TORT, OR OTHERWISE, SHALL NOT EXCEED THE FEES PAID BY CUSTOMER IN THE THREE (3) MONTHS PRECEDING THE CLAIM. IN NO EVENT SHALL VENDOR BE LIABLE FOR ANY INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES.",
+        "findings": [
+          {
+            "id": "c3-1",
+            "title": "Low vendor liability cap",
+            "ruleId": "liability",
+            "label": "yellow",
+            "escalateReason": null,
+            "quote": "VENDOR'S TOTAL LIABILITY UNDER THIS AGREEMENT, WHETHER IN CONTRACT, TORT, OR OTHERWISE, SHALL NOT EXCEED THE FEES PAID BY CUSTOMER IN THE THREE (3) MONTHS PRECEDING THE CLAIM.",
+            "suggestion": null,
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "The vendor's liability is capped at 3 months of fees, which may provide insufficient protection.",
+            "whyLabel": "A person should decide. The rule sets only a maximum. It does not say whose liability it means, or whether a cap can be too low. A low cap on the vendor's liability can leave your company with little protection, so a person should decide.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Liability cap must not exceed 12 months of fees paid under the agreement."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": false,
+                "note": "The rule sets only a maximum. It does not say whose liability it means, or whether a cap can be too low. A low cap on the vendor's liability can leave your company with little protection, so a person should decide."
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": false,
+                "note": "The wording leaves room for doubt."
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": null,
+                "note": ""
+              }
+            ]
+          },
+          {
+            "id": "c3-risk-1",
+            "ruleId": null,
+            "label": "yellow",
+            "escalateReason": null,
+            "quote": "IN NO EVENT SHALL VENDOR BE LIABLE FOR ANY INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES.",
+            "suggestion": null,
+            "suggestionNote": null,
+            "checks": [
+              {
+                "name": "Every noticed risk is dealt with",
+                "passed": false,
+                "note": "Exclusion of indirect, incidental, or consequential damages"
+              }
+            ],
+            "title": "Possible risk to your company",
+            "reason": "Exclusion of indirect, incidental, or consequential damages",
+            "whyLabel": "A person should decide. The AI noticed this risk, but no other finding or suggested wording removes it."
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c4",
+        "number": 4,
+        "title": "Indemnification",
+        "text": "Customer shall indemnify, defend, and hold harmless Vendor from and against any and all claims, damages, liabilities, and expenses arising out of Customer's use of the services. Vendor shall have no indemnification obligations to Customer under this Agreement.",
+        "findings": [
+          {
+            "id": "c4-1",
+            "title": "One-sided indemnification obligation",
+            "ruleId": "indemnification",
+            "label": "red",
+            "escalateReason": "One-sided cover moves a large, open-ended risk onto your company.",
+            "quote": "Customer shall indemnify, defend, and hold harmless Vendor from and against any and all claims, damages, liabilities, and expenses arising out of Customer's use of the services. Vendor shall have no indemnification obligations to Customer under this Agreement.",
+            "suggestion": "Customer shall indemnify, defend, and hold harmless Vendor from and against any and all claims, damages, liabilities, and expenses arising out of Customer's use of the services. Vendor shall indemnify, defend, and hold harmless Customer from and against any and all claims, damages, liabilities, and expenses arising out of Vendor's breach of this Agreement.",
+            "suggestionNote": null,
+            "remainingRisk": null,
+            "reason": "Indemnification is one-sided, requiring only the customer to indemnify the vendor. The vendor has no indemnification obligations, making the provision one-sided.",
+            "whyLabel": "The rule is clear, the quote is in the clause, and the new wording passed a separate check.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Indemnification must be mutual, not one-sided."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": true,
+                "note": "The indemnification clause has been made mutual. (attempt 1)"
+              }
+            ]
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c5",
+        "number": 5,
+        "title": "Data Ownership",
+        "text": "All data, insights, and derivative works generated through Vendor's platform in connection with the services shall be owned by Vendor, and Vendor may use such data to improve its products and services generally.",
+        "findings": [
+          {
+            "id": "c5-1",
+            "title": "Vendor owns data instead of Zycus",
+            "ruleId": "data-ownership",
+            "label": "red",
+            "escalateReason": "Losing ownership of data can create compliance and intellectual property risk.",
+            "quote": "All data, insights, and derivative works generated through Vendor's platform in connection with the services shall be owned by Vendor, and Vendor may use such data to improve its products and services generally.",
+            "suggestion": "All data, insights, and derivative works generated through Vendor's platform in connection with the services shall be owned by Customer, and Vendor may use such data to improve its products and services generally.",
+            "suggestionNote": null,
+            "remainingRisk": "Vendor is still permitted to use the data to improve its products and services generally.",
+            "reason": "Vendor owns the data generated through the platform instead of Zycus.",
+            "whyLabel": "The rule is clear, the quote is in the clause, and the new wording passed a separate check.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Data ownership: all data processed under the agreement remains the property of Zycus (or its customer, where applicable)."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": true,
+                "note": "Data ownership is correctly assigned to the customer. (attempt 1)"
+              }
+            ]
+          },
+          {
+            "id": "c5-risk-1",
+            "ruleId": null,
+            "label": "yellow",
+            "escalateReason": null,
+            "quote": "Vendor may use such data to improve its products and services generally",
+            "suggestion": null,
+            "suggestionNote": null,
+            "checks": [
+              {
+                "name": "Every noticed risk is dealt with",
+                "passed": false,
+                "note": "Permission to use data to improve products and services"
+              }
+            ],
+            "title": "Possible risk to your company",
+            "reason": "Permission to use data to improve products and services",
+            "whyLabel": "A person should decide. The AI noticed this risk, but no other finding or suggested wording removes it."
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c6",
+        "number": 6,
+        "title": "Governing Law",
+        "text": "This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction in which Vendor's headquarters is located, and the parties consent to exclusive jurisdiction of the courts located there.",
+        "findings": [
+          {
+            "id": "c6-1",
+            "title": "Governing law is vendor's headquarters",
+            "ruleId": "governing-law",
+            "label": "yellow",
+            "escalateReason": null,
+            "quote": "This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction in which Vendor's headquarters is located, and the parties consent to exclusive jurisdiction of the courts located there.",
+            "suggestion": "This Agreement shall be governed by and construed in accordance with the laws of [agreed neutral jurisdiction], and the parties consent to exclusive jurisdiction of the courts located there.",
+            "suggestionNote": "Draft only. It assumes you want a neutral place. Choose the jurisdiction before you use it.",
+            "remainingRisk": null,
+            "reason": "Governing law defaults to vendor's headquarters rather than a neutral or Zycus-favorable jurisdiction.",
+            "whyLabel": "A person should decide. Which place is acceptable is a business choice. The system can see a problem, but it must not pick a jurisdiction for you.",
+            "checks": [
+              {
+                "name": "A rule covers this",
+                "passed": true,
+                "note": "Governing law/jurisdiction should be a mutually neutral or Zycus-favorable jurisdiction, not automatically the counterparty's home jurisdiction."
+              },
+              {
+                "name": "The rule was looked up",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The rule is clear enough",
+                "passed": false,
+                "note": "Which place is acceptable is a business choice. The system can see a problem, but it must not pick a jurisdiction for you."
+              },
+              {
+                "name": "The wording clearly breaks it",
+                "passed": false,
+                "note": "The wording leaves room for doubt."
+              },
+              {
+                "name": "The quote is in the clause",
+                "passed": true,
+                "note": ""
+              },
+              {
+                "name": "The new wording passed a separate check",
+                "passed": null,
+                "note": "Draft wording is not checked, because a choice is still open."
+              }
+            ]
+          }
+        ],
+        "greenReason": null
+      },
+      {
+        "id": "c7",
+        "number": 7,
+        "title": "Confidentiality",
+        "text": "Each party agrees to maintain the confidentiality of the other party's confidential information using reasonable care.",
+        "findings": [],
+        "greenReason": "No rule applies to this clause, and the review found no other risk in it."
+      },
+      {
+        "id": "c8",
+        "number": 8,
+        "title": "General",
+        "text": "This Agreement constitutes the entire agreement between the parties and supersedes all prior negotiations, understandings, and agreements.",
+        "findings": [],
+        "greenReason": "No rule applies to this clause, and the review found no other risk in it."
+      }
+    ],
+    "problem": null
+  }
+}

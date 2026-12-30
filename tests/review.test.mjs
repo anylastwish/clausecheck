@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exampleReview as r } from "../src/data/exampleReview.ts";
+import { exampleReview as r } from "./fixtures/exampleReview.ts";
 import * as d from "../src/lib/decisions.ts";
 import { diffWords } from "../src/lib/diff.ts";
 
@@ -43,13 +43,6 @@ test("typed wording cannot be empty, unchanged or still have a placeholder", () 
   assert.ok(d.wordingProblem(f, f.quote));
   assert.ok(d.wordingProblem(f, f.suggestion));
   assert.equal(d.wordingProblem(f, "The laws of Singapore apply."), null);
-});
-
-test("change summary says it is example data and lists undecided items", () => {
-  const text = d.changeSummary(r, { "c1-renewal": { kind: "accepted" } }, true);
-  assert.match(text, /EXAMPLE DATA/);
-  assert.match(text, /7 decisions left/);
-  assert.equal(text.match(/Not decided yet/g).length, 7);
 });
 
 test("diff marks only the changed words and loses none", () => {

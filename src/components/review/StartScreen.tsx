@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type DragEvent } from "react";
-import { inputLimits } from "@/lib/liveReview";
+import { inputLimits } from "@/lib/inputLimits";
 import type { ReviewInput } from "@/lib/reviewTypes";
 import { AppButton, appButtonClass } from "./AppButton";
 import { AppLink } from "./AppLink";
@@ -64,20 +64,11 @@ export function StartScreen({
           Add the contract your vendor sent you, or open the sample to see how a review looks.
         </p>
 
-        <div className="mt-6 flex gap-3 rounded-xl border border-app-blue bg-app-blue-soft p-4">
-          <Icon name="info" className="mt-0.5 size-5 text-app-blue" />
-          <p>
-            <strong>Live review is not connected yet.</strong> Only the sample contract can be opened
-            for now.
-          </p>
-        </div>
-
-        <div className="mt-3 rounded-xl border border-foreground bg-white p-4">
+        <div className="mt-6 rounded-xl border border-foreground bg-white p-4">
           <p className="font-semibold">Do not upload confidential contracts.</p>
           <p className="mt-1">
-            Once live review is connected, your contract text will be sent to Google Gemini. This demo
-            uses its free tier, so Google may use the text to improve its products, and people at
-            Google may read it. This app does not store it.
+            Your contract text is sent to Google Gemini. This demo its free tier, so Google may use the text to improve its products, and people at Google may read
+            it. This app does not store it.
           </p>
         </div>
 
@@ -164,7 +155,7 @@ export function StartScreen({
               No contract at hand?
             </h2>
             <p className="mt-1 text-app-muted">
-              The sample is a short vendor agreement with example results.
+              The sample is a short vendor agreement. It gets the same live review as your own contract.
             </p>
           </div>
           <AppLink href="/review?sample=1" className={appButtonClass("soft")}>
