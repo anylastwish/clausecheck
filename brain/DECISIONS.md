@@ -7,7 +7,7 @@
 | Only clauses that exist are checked; missing clauses are not flagged, and the page will say so | Narrow and reliable scope |
 | Rule 1 (3-month cap) goes yellow | Written rule is a maximum, assignment notes read 12 months as a minimum |
 | Rule 7 goes yellow with draft wording marked as an assumption | Choosing a jurisdiction is a business decision |
-| `context/brief/` is git-ignored | It holds Zycus's material and the answer key; the GitHub repo may be public |
+| `context/brief/` is git-ignored | It holds Zycus's material and the answer key; the GitHub repo is public |
 | Removed the starter's `cacheComponents` and `partialPrefetching` settings | Extra caching behaviour we do not need |
 | System fonts, no web font download | Fast, and no outside dependency |
 | Files in `context/design/` and `context/images/` are git-ignored | They may be other people's work |
@@ -43,3 +43,6 @@
 | Two changes to the same words are refused, not guessed | The user must choose |
 | The download window also lists rejected and kept items | The user asked for all items that keep the original wording to be listed separately |
 | Limits: 1 running review and 10 per hour per visitor, 2 at once in total, kept in memory | Basic protection of the free quota without a database |
+| The GitHub repo stays public | User's decision, 2026-12-31 |
+| New wording may use the contract's own defined terms, but no other party name that the clause does not use | A strict ban would refuse the right fix: clause 5 never says "Customer", yet the fix must |
+| Wrong name: the Redliner is asked once more, within the same 2 attempts as other refusals; then yellow without a fix. Governing law drafts too | User's rule. Keeps the number of free requests the same |

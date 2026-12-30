@@ -15,6 +15,7 @@ import { reviewClauses, type ReviewerAnswer, type ReviewerFinding } from "../age
 import type { AgentContext, Ask } from "../agents/shared.ts";
 import type { RuleLookup } from "../tools/lookupRules.ts";
 import { decideClause, decideFinding, isClearBreach, uncheckedClause, type FixEvidence, type OpenRisk } from "./decision.ts";
+import { partyNameCheck } from "./partyNames.ts";
 import { splitContract, type SplitClause } from "./splitter.ts";
 import { verifyQuote, type QuoteCheck } from "./verifyQuote.ts";
 
@@ -296,7 +297,9 @@ export async function runReview(
   // 4 and 5. Redline (AI agent 2), then check (AI agent 3), with one retry
   const breaches = work.filter(isClearBreach);
   const drafts = work.filter(({ finding, quote }) => finding.rule === "governing-law" && quote.found && quote.once);
-  const fixError = await fixAndCheck(breaches, drafts, { step, context, report, trace });
+  const details = trustedDetails(answers, contract);
+  const foreignName = partyNameCheck(contract, details);
+  const fixError = await fixAndCheck(breaches, drafts, { step, context, report, trace, foreignName });
   firstError ??= fixError;
 
   // 6. Decide (code)
@@ -319,7 +322,7 @@ export async function runReview(
     result: {
       contractName: split.contractName,
       preamble: split.preamble,
-      details: trustedDetails(answers, contract),
+      details,
       clauses: decided,
       problem: firstError ? asReviewError(firstError) : null,
     },
@@ -334,9 +337,11 @@ async function fixAndCheck(
     context: (agent: "redliner" | "checker") => AgentContext;
     report: RunReport;
     trace: Trace;
+    /** A party name in the new wording that the clause does not use, or null. */
+    foreignName: (newWording: string, clause: string) => string | null;
   },
 ) {
-  const { step, context, report, trace } = tools;
+  const { step, context, report, trace, foreignName } = tools;
   const task = (item: Work, mode: RedlineTask["mode"]): RedlineTask => ({
     id: item.id,
     clause: item.clause.text,
@@ -349,6 +354,8 @@ async function fixAndCheck(
   let open = breaches.map((item) => ({ item, task: task(item, "fix") }));
   let draftTasks = drafts.map((item) => ({ item, task: task(item, "draft") }));
   let failed: unknown;
+  const wrongName = (name: string) =>
+    `The new wording uses the name "${name}", which this clause does not use. It must use the contract's own term for that party.`;
 
   for (let attempt = 1; attempt <= 2 && open.length + draftTasks.length > 0; attempt++) {
     // Until proven otherwise, every open fix has failed.
@@ -368,18 +375,25 @@ async function fixAndCheck(
       break;
     }
 
-    for (const { item } of draftTasks) {
+    draftTasks = draftTasks.flatMap(({ item, task: last }) => {
       const wording = wordings.get(item.id);
       // A draft that names a real place would be a business choice made by the AI.
-      if (wording?.includes(jurisdictionPlaceholder)) item.fix = { state: "draft", wording };
-    }
-    draftTasks = [];
+      if (!wording?.includes(jurisdictionPlaceholder)) return [];
+      const name = foreignName(wording, item.clause.text);
+      if (name) return [{ item, task: { ...last, refusedBecause: wrongName(name), lastAttempt: wording } }];
+      item.fix = { state: "draft", wording };
+      return [];
+    });
 
     const toCheck: CheckTask[] = [];
     for (const { item, task: { original, rule, lastAttempt } } of open) {
       const newWording = wordings.get(item.id);
+      const name = newWording && foreignName(newWording, item.clause.text);
       if (!newWording || newWording === original || /\[[^\]]*\]/.test(newWording)) {
         fail(item, "The new wording was missing, unchanged or unfinished.");
+      } else if (name) {
+        // Checked by code: the Checker accepts both names, because they mean the same party.
+        fail(item, wrongName(name));
       } else if (newWording === lastAttempt) {
         // Asking the Checker again about refused wording would be fishing for a yes.
         fail(item, "The same wording came back after it was refused.");

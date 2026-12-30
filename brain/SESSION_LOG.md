@@ -31,3 +31,7 @@
 - Compared the code with the user's list. Two small gaps fixed: rejected items were missing from the download window, and a word was missing in the confidentiality notice.
 - 69 unit tests, lint, types and build passed. Browser tests with real AI: sample to Word file, pasted text, own Word file, accept, edit, reject, undo, cancel, retry. Bad files and the daily limit were tested with a fake Google server. The Word files were opened in Microsoft Word.
 - First sample run was incomplete (Google busy, clauses 1 to 4 yellow); the second was complete. Found bug 11, still open.
+
+## 2026-12-31 (session 2)
+- Fixed bug 11 with a party name check in code. 4 new unit tests; 73 tests, lint, types and build passed. Two real sample runs were complete and passed all checks (65 s and 80 s).
+- Corrections to earlier entries: the GitHub repo is public, not private, and stays so. The slide deck is already made, outside this folder.

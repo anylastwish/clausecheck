@@ -24,10 +24,11 @@ ClauseCheck is an AI contract redlining assistant with human review. It compares
 | 2. **Reviewer** looks up the rules and reports problems | AI |
 | 3. Check that every quote is really in the contract | Code |
 | 4. **Redliner** writes the smallest change that meets the rule | AI |
-| 5. **Checker** tests the new wording in a separate call | AI |
-| 6. Decide the label | Code, never the AI |
-| 7. Accept, edit or reject | A person |
-| 8. Make the Word file, then read it back and compare | Code, in the browser |
+| 5. Refuse new wording with a party name the clause does not use | Code |
+| 6. **Checker** tests the new wording in a separate call | AI |
+| 7. Decide the label | Code, never the AI |
+| 8. Accept, edit or reject | A person |
+| 9. Make the Word file, then read it back and compare | Code, in the browser |
 
 Labels:
 - **Breaks a rule** (red): the rule is clear, the quote is real, and the new wording passed the check.
@@ -36,7 +37,7 @@ Labels:
 
 ## Limits
 - The free AI service is sometimes overloaded. Clauses it could not check are marked yellow, never green.
-- The AI can suggest clumsy wording, so a person must read every suggestion. Once it wrote the company's name where the contract says "Customer".
+- The AI can suggest clumsy wording, so a person must read every suggestion.
 - Missing clauses are not flagged. Text boxes, footnotes and endnotes in a Word file are not checked, and the page says so.
 - One `.docx` up to 4 MB, or 50,000 characters. Clauses need numbers or clear headings.
 - One running review and 10 reviews per hour for each visitor, 2 reviews at once in total. This count lives in one server's memory, so on a host with several servers it is only basic protection.

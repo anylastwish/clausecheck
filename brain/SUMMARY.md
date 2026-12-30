@@ -8,7 +8,7 @@ The landing page (`/`) and the review page (`/review`) are finished. The review 
 - `src/lib/docx.ts`: reads and edits Word files. `lib/textEdits.ts`: word-by-word changes, so two fixes in one clause fit together; changes to the same words are refused. `lib/exportContract.ts`: makes the Word file in the browser, reads it back and compares before giving it out.
 - `src/data/savedSample.json`: one real earlier run, offered only for the sample. Made with `scripts/save-sample.mjs`.
 - `src/lib/ai.ts`: the only file that talks to Google Gemini. Spaces requests, retries, and turns errors into clear messages.
-- `npm test`: 69 tests, no key needed. `npm run ai:check`: one small real call.
+- `npm test`: 73 tests, no key needed. `npm run ai:check`: one small real call.
 - Colours and type: `src/app/globals.css`. Shared parts: `src/components/ui/`. Review screens: `src/components/review/`. Rules: `src/data/playbook.ts`, one source for pages and engine.
 
 App name and tagline come from `src/lib/config.ts`.
@@ -22,6 +22,7 @@ App name and tagline come from `src/lib/config.ts`.
 | 2. Review | AI agent 1 | `agents/reviewer.ts` | Groups of up to 4 clauses. Must call `lookup_rules` first. Returns findings, rule topics touched, and what the vendor gains |
 | 3. Quote check | Code | `pipeline/verifyQuote.ts` | The quote must be in the clause. Findings on the same rule and clause are merged |
 | 4. Redline | AI agent 2 | `agents/redliner.ts` | Fixes clear breaches only. Governing law gets a draft with a placeholder |
+| 4b. Name check | Code | `pipeline/partyNames.ts` | Refuses a party name that the clause does not use. The contract's defined terms are fine |
 | 5. Check | AI agent 3 | `agents/checker.ts` | Sees only original, new wording and rule. Judges if the breach is really clear, and tests each requirement of the rule. One retry |
 | 6. Decide | Code | `pipeline/decision.ts` | Red, yellow or green, with the checks behind it |
 | 7. Approve | Human | review page | Accept, edit, reject, keep or mark for legal, then download |

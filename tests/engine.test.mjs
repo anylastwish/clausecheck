@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { playbookRules } from "../src/data/playbook.ts";
 import { AiError } from "../src/lib/ai.ts";
+import { partyNameCheck, rulebookNames } from "../src/pipeline/partyNames.ts";
 import { runReview } from "../src/pipeline/run.ts";
 import { splitContract } from "../src/pipeline/splitter.ts";
 import { verifyQuote } from "../src/pipeline/verifyQuote.ts";
@@ -303,6 +304,72 @@ test("a governing law draft that names a real place is thrown away", async () =>
   assert.equal(first(run, 1).suggestion, null);
 });
 
+// ---------- party names in new wording ----------
+const parties = 'This Agreement is between Fernhill Data Services Pvt. Ltd. ("Vendor") and Globex Corp. ("Customer").';
+const dataClause = "All data is owned by Vendor.";
+
+test("party names: a real name the clause does not use is refused, the contract's own terms are fine", () => {
+  const check = partyNameCheck(parties, { vendor: null, customer: null }, "Data stays with Initech (or its customer). Pay Net 30.");
+  assert.equal(check("All data is owned by Customer.", dataClause), null); // "Customer" is not in the clause, but the contract defines it
+  assert.equal(check("All data is owned by Globex.", dataClause), "Globex");
+  assert.equal(check("All data is owned by GLOBEX's group.", dataClause), "Globex");
+  assert.equal(check("All data is owned by Globex Corp.", dataClause), "Globex Corp");
+  assert.equal(check("Fernhill owns nothing.", dataClause), "Fernhill");
+  assert.equal(check("All data is owned by Initech.", dataClause), "Initech"); // only the rulebook uses this name
+  assert.equal(check("All data is owned by Client.", dataClause), "Client"); // this contract never says Client
+  assert.equal(check("All data is owned by Globex.", "Vendor owns the data of Globex."), null);
+  assert.equal(check("This Agreement and the Services stay. Payment is Net 30.", dataClause), null);
+});
+
+test("party names: contracts without labels, with a name as label, or with an ordinary word as name", () => {
+  const none = { vendor: null, customer: null };
+  const plain = partyNameCheck("Made by Globex Inc., a Delaware company, and Fernhill.", { ...none, vendor: "Fernhill" }, "");
+  assert.equal(plain("Globex owns it.", "Fernhill owns it."), "Globex");
+  assert.equal(plain("Fernhill pays.", "Globex pays."), "Fernhill");
+  assert.equal(partyNameCheck('Between Globex Inc. ("Globex") and Fernhill Ltd. ("Fernhill").', none, "")("Globex owns it.", "Fernhill owns it."), null);
+  assert.equal(partyNameCheck('Between Data Systems Ltd. ("Vendor") and Globex Inc. ("Customer"). Vendor keeps data.', none, "")("Data is owned by Customer.", "Vendor keeps it."), null);
+  assert.deepEqual(rulebookNames("Data ownership: all data stays with Initech. Pay Net 30. The customer (Globex) decides: Giving notice is free."), ["Initech", "Globex"]);
+});
+
+const named = `Deal\n${parties}\n1. Data. ${dataClause}\n2. Law. The laws of Vendor's home apply to governing law.`;
+const namedReview = splitContract(named).clauses.map((c, i) => {
+  const rule = ["data-ownership", "governing-law"][i];
+  return { id: c.id, topics: [rule], vendorGains: [], findings: [finding(c.id, rule, "broken", c.text)] };
+});
+const namedAi = (names, more = {}) => fakeAi({
+  review: namedReview,
+  lookup: ["data-ownership", "governing-law"],
+  fix: (item) => {
+    const name = item.refusedBecause ? names[1] : names[0];
+    return [{ id: item.id, newWording: item.mode === "draft" ? `${name} accepts the laws of [agreed neutral jurisdiction].` : `All data is owned by ${name}.` }];
+  },
+  ...more,
+});
+const agents = (ai, agent) => ai.sent.filter((call) => call.agent === agent);
+
+test("wrong party name: the Redliner is asked once more, and the good wording is used", async () => {
+  const ai = namedAi(["Globex", "Customer"]);
+  const run = await runReview(named, ai);
+  assert.equal(labels(run), "r y");
+  assert.equal(first(run, 0).suggestion, "All data is owned by Customer.");
+  assert.match(first(run, 1).suggestion, /^Customer accepts/);
+  assert.equal(agents(ai, "redliner").length, 2);
+  assert.match(agents(ai, "redliner")[1].input.items[0].refusedBecause, /"Globex"/);
+  assert.equal(agents(ai, "checker").length, 1); // the refused wording never reached the Checker
+});
+
+test("wrong party name twice: no fix is shown and a person decides", async () => {
+  for (const names of [["Globex", "Globex"], ["Globex", "Fernhill"]]) {
+    const ai = namedAi(names);
+    const run = await runReview(named, ai);
+    assert.equal(labels(run), "y y");
+    assert.deepEqual([first(run, 0).suggestion, first(run, 1).suggestion], [null, null]);
+    assert.match(first(run, 0).whyLabel, /A person should decide.*uses the name/);
+    assert.equal(first(run, 0).couldNotCheck, undefined); // a decision, not a failed check
+    assert.deepEqual([agents(ai, "redliner").length, agents(ai, "checker").length], [2, 0]);
+  }
+});
+
 test("nothing reviewed at all: a clear error, not a page of guesses", async () => {
   const { outcome } = await runReview(contract, fakeAi({ review: new AiError("daily-limit") }));
   assert.equal(outcome.ok, false);
@@ -343,8 +410,9 @@ test("progress follows the real steps, and the report has no contract text", asy
 });
 
 test("the engine does not use the example results or the answer key", () => {
-  for (const file of ["agents/reviewer", "agents/redliner", "agents/checker", "agents/shared", "pipeline/run", "pipeline/decision", "pipeline/splitter", "pipeline/verifyQuote", "tools/lookupRules", "data/playbook"]) {
+  for (const file of ["agents/reviewer", "agents/redliner", "agents/checker", "agents/shared", "pipeline/run", "pipeline/decision", "pipeline/splitter", "pipeline/partyNames", "pipeline/verifyQuote", "tools/lookupRules", "data/playbook"]) {
     const code = readFileSync(`src/${file}.ts`, "utf8");
+    if (file === "pipeline/partyNames") assert.ok(!/zycus/i.test(code), "no company name in the check");
     assert.ok(!/exampleReview|Northwind|should catch|2%|15 days|7 days/i.test(code), file);
   }
 });

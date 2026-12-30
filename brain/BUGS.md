@@ -70,8 +70,9 @@ Format: symptom, cause, fix, lesson.
 - **Proof:** vague contract 7 of 7 yellow in two runs; the clear sample breaches are red again.
 - **Lesson:** rerun everything after a fix. And give an AI named choices instead of true/false.
 
-## 11. Suggestion used the company's name instead of "Customer" (engine, 2026-12-31, OPEN)
+## 11. Suggestion used the company's name instead of "Customer" (engine, 2026-12-31)
 - **Symptom:** in one of two real browser runs, the clause 5 suggestion said "shall be owned by Zycus". The contract calls that party "Customer". The other run was right.
 - **Cause:** the rulebook names Zycus. The Redliner is told to use the contract's own names but did not, and the Checker is told that both names mean the same party, so it passed.
-- **Fix:** not fixed yet. Idea: code refuses new wording with a party name that the original passage does not have.
+- **Fix:** code checks every suggestion for party names (`pipeline/partyNames.ts`). A real name that the clause does not use is refused before the Checker sees it. The Redliner gets one more try, then a person decides. Names come from the contract and the rulebook, none are hard-coded.
+- **Proof:** the exact wrong name is refused in tests, and all good wordings of the saved sample still pass. Two real sample runs after the fix said "owned by Customer". The AI did not repeat the mistake in them, so the second try was only seen with the fake AI.
 - **Lesson:** an instruction to the AI is not a guarantee. A simple check in code is.
