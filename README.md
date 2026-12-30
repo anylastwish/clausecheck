@@ -12,7 +12,7 @@ ClauseCheck is an AI contract redlining assistant with human review. It compares
 |---|---|
 | Landing page | Works |
 | Review page (`/review`) | Works for one sample contract, with **hand-written example data**. It does not show live AI results |
-| AI review engine | Works from the command line only. Not connected to the website |
+| AI review engine | Finished. Works from the command line, but is **not connected to the review page yet** |
 | Reviewing your own contract on the website | Being built. Uploads and pasted text say "Live review is not connected yet" |
 | Word download | Not built yet |
 
