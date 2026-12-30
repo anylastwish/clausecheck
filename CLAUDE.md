@@ -29,3 +29,14 @@ Contract redlining agent (Zycus PM intern take-home, Track B). The user is not a
 - Next.js App Router, TypeScript, Tailwind. The installed Next.js may be newer than your training data: check `node_modules/next/dist/docs/` before using an unfamiliar API.
 - App name lives only in `src/lib/config.ts`.
 - Check current Anthropic docs for tool use and structured outputs instead of relying on memory.
+
+## End of every prompt: TASK SUMMARY
+Finish every prompt from the user with a "TASK SUMMARY" they can copy to their product manager:
+1. What they asked for
+2. What you did, in simple words
+3. Files added or changed
+4. What you tested, and the real results
+5. Problems found and how you fixed them (also add real bugs to `brain/BUGS.md`)
+6. Decisions you made and why
+7. What is not done or needs their input
+8. Current phase and next step

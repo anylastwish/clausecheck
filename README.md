@@ -2,7 +2,7 @@
 
 Compares a vendor contract with a 7-rule procurement playbook, suggests replacement wording for clear breaches, and sends unclear points to a person.
 
-**Status:** Phase 1 (setup). The review features are not built yet. Demo only, not legal advice.
+**Status:** setup and landing page done. The review features are not built yet. Demo only, not legal advice.
 
 ## Run it on your computer
 1. Install [Node.js LTS](https://nodejs.org).

@@ -10,8 +10,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+    <html lang="en" data-scroll-behavior="smooth" className="h-full antialiased">
+      <body className="flex min-h-full flex-col font-sans">
+        <a
+          href="#main"
+          className="absolute top-3 left-3 z-10 -translate-y-24 rounded-md bg-foreground px-4 py-3 text-white focus:translate-y-0"
+        >
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

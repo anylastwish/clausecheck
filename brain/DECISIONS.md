@@ -12,3 +12,7 @@
 | System fonts, no web font download | Fast, and no outside dependency |
 | Files in `context/design/` and `context/images/` are git-ignored | They may be other people's work |
 | Design reference is `context/images/landingPage.png`: take the cream background, large centred headline, black buttons, small section labels, pastel accents, black footer | User's reference wins; do not copy its photos, client logos, testimonials or name |
+| Landing page built before the engine | User's request; it needs no API key |
+| Landing page says missing clauses are not flagged, and green "is not a legal approval" | Avoid claiming more than the product does |
+| Landing page promises to keep in Phases 2-3: exact quote, reason for every flag, suggested wording for red, accept or reject each suggestion | The page must stay true |
+| Example highlights use peach and aqua | Red, yellow and green are only for review labels |

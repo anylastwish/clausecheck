@@ -1,18 +1,66 @@
 @import "tailwindcss";
 
+/* Shared look for every page. Change a colour here and it changes everywhere. */
 :root {
-  --background: #fafaf8;
-  --foreground: #1c2430;
-  --muted: #55606f;
-  --accent: #0f5c6e;
+  --background: #f5f4ed;
+  --surface: #fbfaf6;
+  --foreground: #0c0c0b;
+  --muted: #5f5e58;
+  /* Large headlines only: too light for small text. */
+  --headline-soft: #85837b;
+  --line: #d3d1c6;
+  --band: #191917;
+  --band-hover: #33322e;
+  --night: #000000;
+  --night-muted: #b5b3aa;
+  --night-line: #3b3a36;
+
+  /* Decorative pastels. */
+  --lavender: #b9b5ee;
+  --pink: #f3b3e6;
+  --mint: #a4eeb0;
+  --aqua: #a5ebe8;
+  --peach: #fbd3a0;
+
+  /* Review labels only. Do not use these for decoration. */
+  --label-red: #a3170f;
+  --label-red-bg: #fde4e1;
+  --label-yellow: #6e4a00;
+  --label-yellow-bg: #ffefb8;
+  --label-green: #14602f;
+  --label-green-bg: #dcf3e1;
+
+  --focus: #0c0c0b;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --color-headline-soft: var(--headline-soft);
+  --color-line: var(--line);
+  --color-band: var(--band);
+  --color-band-hover: var(--band-hover);
+  --color-night: var(--night);
+  --color-night-muted: var(--night-muted);
+  --color-night-line: var(--night-line);
+  --color-lavender: var(--lavender);
+  --color-pink: var(--pink);
+  --color-mint: var(--mint);
+  --color-aqua: var(--aqua);
+  --color-peach: var(--peach);
+  --color-label-red: var(--label-red);
+  --color-label-red-bg: var(--label-red-bg);
+  --color-label-yellow: var(--label-yellow);
+  --color-label-yellow-bg: var(--label-yellow-bg);
+  --color-label-green: var(--label-green);
+  --color-label-green-bg: var(--label-green-bg);
+  --font-sans: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+html {
+  scroll-padding-top: 1.5rem;
 }
 
 body {
@@ -21,6 +69,58 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+
+@layer components {
+  .headline {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .container-page {
+    width: 100%;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  /* Dark bands need a light focus ring. */
+  .on-dark {
+    --focus: #ffffff;
+  }
+
+  @media (min-width: 48rem) {
+    .container-page {
+      padding-inline: 2.5rem;
+    }
+  }
+}
+
+@keyframes column-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .column-rise {
+    animation: column-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
 }
