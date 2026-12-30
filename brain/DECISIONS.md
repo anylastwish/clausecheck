@@ -46,3 +46,4 @@
 | The GitHub repo stays public | User's decision, 2026-12-31 |
 | New wording may use the contract's own defined terms, but no other party name that the clause does not use | A strict ban would refuse the right fix: clause 5 never says "Customer", yet the fix must |
 | Wrong name: the Redliner is asked once more, within the same 2 attempts as other refusals; then yellow without a fix. Governing law drafts too | User's rule. Keeps the number of free requests the same |
+| `connect-engine` was merged into `main` by moving `main` forward, without a merge commit | `main` had no work of its own, so history stays simple and nothing is rewritten |

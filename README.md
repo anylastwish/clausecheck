@@ -6,6 +6,8 @@ ClauseCheck is an AI contract redlining assistant with human review. It compares
 
 > This is a demo project. It is not legal advice and not an official Zycus product.
 
+**Live demo:** https://clausecheck-drab.vercel.app
+
 ## Status
 
 | Part | State |

@@ -35,3 +35,8 @@
 ## 2026-12-31 (session 2)
 - Fixed bug 11 with a party name check in code. 4 new unit tests; 73 tests, lint, types and build passed. Two real sample runs were complete and passed all checks (65 s and 80 s).
 - Corrections to earlier entries: the GitHub repo is public, not private, and stays so. The slide deck is already made, outside this folder.
+
+## 2026-12-31 (session 3): live
+- With the user's "go": checked secrets, ran 73 tests, lint, types and build, moved `main` forward to `connect-engine` and pushed. Vercel was ready in about 20 seconds.
+- Live site in headless Chrome with real AI: the sample review took 44 s, all clauses checked. Accept, reject and the Word download were right, and the file opened in Microsoft Word. Both pages fit at 375 and 320 px. A bad file got a clear error; `brain/`, `context/` and `.env` paths return 404.
+- Searched pages and code for old wording about the live review: none left.
