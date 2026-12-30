@@ -16,3 +16,12 @@
 | Landing page says missing clauses are not flagged, and green "is not a legal approval" | Avoid claiming more than the product does |
 | Landing page promises to keep in Phases 2-3: exact quote, reason for every flag, suggested wording for red, accept or reject each suggestion | The page must stay true |
 | Example highlights use peach and aqua | Red, yellow and green are only for review labels |
+| Review page follows `context/images/reviewPage.png`: grey page, white cards, blue pill buttons, stepper | User's reference |
+| Stepper uses blue, not the reference's green and amber | Green and amber already mean "No issue found" and "Needs your decision" |
+| Labels belong to findings; a clause takes its most serious one | A clause can hold several findings, and a risky one must never look green |
+| "Mark for legal" counts as decided, but the stepper and download window keep reminding | The user has acted, but the item is still open |
+| Rejecting a red item says the original "still breaks the rule" | Rejecting a suggestion does not remove the risk |
+| Own wording cannot be saved while it has [brackets] | Stops an unfinished draft clause getting into a contract |
+| "Start over" clears this review; "New review" and other links out ask first | Decisions are not stored, so leaving loses them |
+| Change summary downloads as a real .txt file; the Word button only explains it is not ready | No fake files |
+| Limits: one .docx up to 4 MB, or 50,000 characters | Likely host limit is about 4.5 MB; confirm in Phases 2 and 6 |

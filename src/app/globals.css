@@ -30,6 +30,16 @@
   --label-green: #14602f;
   --label-green-bg: #dcf3e1;
 
+  /* Review workspace. Blue is for actions and progress only. */
+  --app: #efeff0;
+  --app-line: #dedfe2;
+  --app-muted: #5a5d65;
+  --app-blue: #0062c4;
+  --app-blue-hover: #004f9f;
+  --app-blue-soft: #e7f1fc;
+  --escalate: #43328f;
+  --escalate-bg: #e9e6fb;
+
   --focus: #0c0c0b;
 }
 
@@ -56,6 +66,14 @@
   --color-label-yellow-bg: var(--label-yellow-bg);
   --color-label-green: var(--label-green);
   --color-label-green-bg: var(--label-green-bg);
+  --color-app: var(--app);
+  --color-app-line: var(--app-line);
+  --color-app-muted: var(--app-muted);
+  --color-app-blue: var(--app-blue);
+  --color-app-blue-hover: var(--app-blue-hover);
+  --color-app-blue-soft: var(--app-blue-soft);
+  --color-escalate: var(--escalate);
+  --color-escalate-bg: var(--escalate-bg);
   --font-sans: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 
@@ -93,6 +111,20 @@ body {
     --focus: #ffffff;
   }
 
+  .in-app {
+    --focus: var(--app-blue);
+  }
+
+  .card {
+    border-radius: 0.75rem;
+    background: #ffffff;
+  }
+
+  .card-inner {
+    border: 1px solid var(--app-line);
+    border-radius: 0.75rem;
+  }
+
   @media (min-width: 48rem) {
     .container-page {
       padding-inline: 2.5rem;
@@ -106,7 +138,18 @@ body {
   }
 }
 
+@keyframes panel-in {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .panel-in {
+    animation: panel-in 180ms ease-out;
+  }
+
   html {
     scroll-behavior: smooth;
   }

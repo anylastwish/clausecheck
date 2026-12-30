@@ -2,7 +2,7 @@
 
 Compares a vendor contract with a 7-rule procurement playbook, suggests replacement wording for clear breaches, and sends unclear points to a person.
 
-**Status:** setup and landing page done. The review features are not built yet. Demo only, not legal advice.
+**Status:** landing page and review screens done, with example data for one sample contract. The AI review and Word download are not connected yet. Demo only, not legal advice.
 
 ## Run it on your computer
 1. Install [Node.js LTS](https://nodejs.org).
@@ -12,6 +12,7 @@ Compares a vendor contract with a 7-rule procurement playbook, suggests replacem
 
 ## Checks
 - `npm run lint` and `npm run typecheck`: code checks
+- `npm test`: unit tests
 - `npm run build`: production build
 
 ## Folders
