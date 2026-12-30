@@ -12,3 +12,4 @@
 - Tested in headless Chrome: full flow, keyboard, phone touch, start screen errors, six widths, preview screens. All groups passed in the end; bugs 3 and 4 were found and fixed on the way. 8 unit tests, lint, type check and build passed.
 - Switched the planned AI from Anthropic to Google Gemini (free tier). Added `src/lib/ai.ts`, 12 tests with a fake server, `npm run ai:check`, and the "do not upload confidential contracts" notices. 20 unit tests, lint, types, build and browser tests run.
 - The real test call was not possible: `GEMINI_API_KEY` is empty.
+- Real Gemini calls made (key added by the user). `gemini-3.8-flash` was overloaded, so the model is now `gemini-3.5-flash-lite`; tool call and structured output confirmed. Fixed bugs 5 (long silent wait) and 6 (repeated tool questions). 23 unit tests, lint, types and build passed.

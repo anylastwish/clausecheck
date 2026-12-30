@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { AiError, createAi } from "../src/lib/ai.ts";
 
 const servers = [];
-after(() => servers.forEach((server) => server.close()));
+after(() => servers.forEach((server) => { server.closeAllConnections(); server.close(); }));
 
 /** Answers each request with the next scripted reply, repeating the last one. */
 async function fake(replies, settings = {}) {
@@ -15,6 +15,7 @@ async function fake(replies, settings = {}) {
     for await (const chunk of request) body += chunk;
     const [status, json, headers] = replies[Math.min(seen.length, replies.length - 1)];
     seen.push({ at: Date.now(), url: request.url, body: JSON.parse(body) });
+    if (status === "silent") return;
     response.writeHead(status, { "content-type": "application/json", connection: "close", ...headers });
     response.end(JSON.stringify(json));
   });
@@ -69,9 +70,17 @@ test("an answer without the required tool call is refused", async () => {
 });
 
 test("an endless tool loop stops", async () => {
-  const { ask, seen } = await fake([toolCall("lookup", { id: "x" })]);
+  const { ask, seen } = await fake([1, 2, 3, 4, 5, 6].map((id) => toolCall("lookup", { id })));
   await assert.rejects(ask({ ...request, tools: [tool] }), fails("bad-answer"));
   assert.equal(seen.length, 5);
+});
+
+test("a repeated question is cut short: the model must answer next", async () => {
+  const same = toolCall("lookup", { id: "x" });
+  const { ask, seen } = await fake([same, same, answer({ ok: true })]);
+  const reply = await ask({ ...request, tools: [tool], mustUseTool: true });
+  assert.deepEqual(seen.map(({ body }) => body.generation_config.tool_choice), ["any", "auto", "none"]);
+  assert.equal(reply.toolCalls.length, 1);
 });
 
 test("rate limit: tries again and succeeds", async () => {
@@ -96,6 +105,18 @@ test("a wait longer than a minute is not worth it", async () => {
   const { ask, seen } = await fake([problem(429, "rate_limit_exceeded", { "retry-after": "3600" })]);
   await assert.rejects(ask(request), fails("busy"));
   assert.equal(seen.length, 1);
+});
+
+test("a silent server is retried once, then gives up", async () => {
+  const { ask, seen } = await fake([["silent"]], { timeoutMs: 150 });
+  await assert.rejects(ask(request), fails("failed"));
+  assert.equal(seen.length, 2);
+});
+
+test("an overloaded model (503) is retried, then reported as busy", async () => {
+  const { ask, seen } = await fake([problem(503, "service_unavailable")]);
+  await assert.rejects(ask(request), fails("busy"));
+  assert.equal(seen.length, 4);
 });
 
 test("bad key and bad request are not retried", async () => {

@@ -101,7 +101,10 @@ const defaults = {
   retryWaitsMs: [5_000, 15_000, 35_000],
   /** If Google asks for a longer wait than this, give up instead. */
   maxWaitMs: 60_000,
-  timeoutMs: 90_000,
+  /** How long to wait for one answer. */
+  timeoutMs: 60_000,
+  /** Silence is retried once only: each try costs a full timeout, and the user is waiting. */
+  silentRetries: 1,
   maxToolRounds: 4,
 };
 
@@ -110,14 +113,20 @@ type Settings = typeof defaults & { apiKey?: string; model?: string; baseUrl?: s
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Decides what a provider error means and whether trying again can help. */
-function readError(error: unknown): { code: AiErrorCode; retry: boolean; status?: number; waitMs?: number } {
+function readError(error: unknown): {
+  code: AiErrorCode;
+  retry: boolean;
+  silent?: boolean;
+  status?: number;
+  waitMs?: number;
+} {
   const { status, headers, error: body } = (error ?? {}) as {
     status?: number;
     headers?: Headers;
     error?: unknown;
   };
   // No status means the request never got an answer: network problem or timeout.
-  if (status === undefined) return { code: "failed", retry: true };
+  if (status === undefined) return { code: "failed", retry: true, silent: true };
   if (status === 429) {
     const text = JSON.stringify(body ?? "");
     if (/quota_exceeded|per ?day|daily/i.test(text)) return { code: "daily-limit", retry: false, status };
@@ -164,7 +173,8 @@ export function createAi(overrides: Partial<Settings> = {}) {
       } catch (error) {
         const problem = readError(error);
         const wait = Math.max(settings.retryWaitsMs[attempt] ?? 0, problem.waitMs ?? 0);
-        if (!problem.retry || attempt >= settings.retryWaitsMs.length || wait > settings.maxWaitMs) {
+        const maxRetries = problem.silent ? settings.silentRetries : settings.retryWaitsMs.length;
+        if (!problem.retry || attempt >= maxRetries || wait > settings.maxWaitMs) {
           throw new AiError(problem.code, problem.status);
         }
         await sleep(wait * (1 + Math.random() * 0.2));
@@ -176,6 +186,8 @@ export function createAi(overrides: Partial<Settings> = {}) {
     if (typeof window !== "undefined") throw new Error("askAi runs on the server only.");
     const tools = request.tools ?? [];
     const toolCalls: AiAnswer<T>["toolCalls"] = [];
+    const asked = new Set<string>();
+    let mustAnswer = false;
     let requests = 0;
     let tokens = 0;
     const history: Interactions.Step[] = [
@@ -184,7 +196,7 @@ export function createAi(overrides: Partial<Settings> = {}) {
 
     for (let round = 0; round <= settings.maxToolRounds; round++) {
       const forceTool = Boolean(request.mustUseTool) && toolCalls.length === 0;
-      const lastRound = round === settings.maxToolRounds;
+      if (round === settings.maxToolRounds) mustAnswer = true;
       const reply = await send(
         {
           system_instruction: request.system,
@@ -196,7 +208,7 @@ export function createAi(overrides: Partial<Settings> = {}) {
               description,
               parameters,
             })),
-            generation_config: { tool_choice: forceTool ? "any" : lastRound ? "none" : "auto" },
+            generation_config: { tool_choice: forceTool ? "any" : mustAnswer ? "none" : "auto" },
           }),
           // A forced tool call and a fixed answer format contradict each other.
           ...(!forceTool && {
@@ -219,9 +231,19 @@ export function createAi(overrides: Partial<Settings> = {}) {
         }
       }
 
+      if (mustAnswer) throw new AiError("bad-answer");
+
+      // The model sometimes repeats a question it already has the answer to. That wastes free
+      // requests, so after a round with nothing new it must answer.
+      const isNew = calls.map((call) => {
+        const key = JSON.stringify([call.name, call.arguments]);
+        return !asked.has(key) && Boolean(asked.add(key));
+      });
+      mustAnswer = !isNew.includes(true);
+
       // The model's own steps go back unchanged: they hold signatures Google checks.
       history.push(...steps);
-      for (const call of calls) {
+      for (const [index, call] of calls.entries()) {
         const tool = tools.find(({ name }) => name === call.name);
         let result: unknown;
         let failed = !tool;
@@ -231,7 +253,7 @@ export function createAi(overrides: Partial<Settings> = {}) {
           failed = true;
           result = "The tool could not use these arguments";
         }
-        if (!failed) toolCalls.push({ name: call.name, args: call.arguments });
+        if (!failed && isNew[index]) toolCalls.push({ name: call.name, args: call.arguments });
         history.push({
           type: "function_result",
           name: call.name,

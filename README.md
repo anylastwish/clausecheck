@@ -13,7 +13,7 @@ Compares a vendor contract with a 7-rule procurement playbook, suggests replacem
 ## AI and privacy
 The app uses the free tier of the Google Gemini API. Google may use free-tier content to improve its products, and people may read it, so **do not upload confidential contracts**. Google's terms do not allow free-tier apps for users in the EEA, Switzerland or the UK.
 
-All AI calls go through `src/lib/ai.ts`. Change `AI_MODEL` to switch model.
+All AI calls go through `src/lib/ai.ts`. Change `AI_MODEL` to switch model, for example if Google reports high demand. See your free limits at [AI Studio](https://aistudio.google.com/rate-limit).
 
 ## Checks
 - `npm run lint` and `npm run typecheck`: code checks

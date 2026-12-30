@@ -26,8 +26,8 @@
 | Change summary downloads as a real .txt file; the Word button only explains it is not ready | No fake files |
 | Limits: one .docx up to 4 MB, or 50,000 characters | Likely host limit is about 4.5 MB; confirm in Phases 2 and 6 |
 | **AI provider changed from Anthropic to Google Gemini, free tier** (2026-12-30) | User's decision: no cost. Price: daily limits, and Google may use the text, so no confidential contracts |
-| Model `gemini-3.8-flash` | Google's docs (checked 2026-12-30): stable, free input and output, supports tool calling and structured output, no shutdown date. 2.5 Flash is shut down, 3.1 Flash-Lite is deprecated, 3 Flash is preview. Fallback if limits are too low: `gemini-3.5-flash-lite` |
+| Model `gemini-3.5-flash-lite` (first choice was `gemini-3.8-flash`) | All three are stable, free, and support tools and structured output (Google docs, 2026-12-30). In real calls that day: 3.8 Flash was overloaded (503 or silence), 3.6 Flash took 84 s with one retry, 3.5 Flash-Lite took 10 s. A live demo needs the reliable one. It is a lighter model, so judge its accuracy in the Phase 2 tests; `AI_MODEL` switches it |
 | Google's Interactions API, with `store: false` | Google recommends it for new projects. By default it keeps conversations for 1 day on the free tier |
-| Requests at least 6 seconds apart; 3 retries (5, 15, 35 s); no retry on the daily limit | Google does not publish free limits per model. See the real ones at aistudio.google.com/rate-limit |
+| Requests at least 6 seconds apart; 3 retries (5, 15, 35 s); no retry on the daily limit; only 1 retry when Google is silent, after 60 s | Google does not publish free limits per model. See the real ones at aistudio.google.com/rate-limit |
 | The SDK's own 4 hidden retries are switched off | They would ignore our spacing and use up the free quota |
 | Free tier is not for users in the EEA, Switzerland or the UK | Google's API terms. Matters for the public link in Phase 6 |
