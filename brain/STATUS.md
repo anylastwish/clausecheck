@@ -20,7 +20,7 @@ The GitHub repo is public and stays public (user's decision, 2026-12-31), so eve
 **Slide deck required by the brief:** already made by the user, outside this folder.
 
 **Known limits**
-- Google is often busy (503 in 29 of 33 recorded runs on 2026-12-30). The backup model takes over; if both are busy the user sees the reason after about 45 s. A normal sample review takes about 45 s.
+- Google is often busy (503 in 28 of 33 recorded runs on 2026-12-30). The backup model takes over; if both are busy the user sees the reason after about 45 s. A normal sample review takes about 45 s.
 - The Reviewer does not find every extra risk each time: the 2% late interest in clause 2 was missing in 2 of 3 real sample runs on 2026-12-31 (once with the backup model, once live, most likely with the main model). No rule covers interest, and clause 2 was red anyway.
 - Google switches the backup model `gemini-3.1-flash-lite` off on 2027-05-07. Replace it before then (`defaultBackupModel` in `src/lib/ai.ts`).
 - The Vercel logs were never read: no Vercel login on this computer, and the app logs nothing on purpose.
