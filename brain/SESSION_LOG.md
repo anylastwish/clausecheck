@@ -60,3 +60,8 @@
 - User's last changes: simpler hero, one-line header in Clauses, contract and fix panel both in view, labels under the headings, finding titles in Risk by topic, quiet "AI: Escalate", smaller gaps.
 - 100 unit tests, lint, types and build passed. All browser tests with the fake Google server passed at 1366x768 and 1920x1080.
 - Pushed `redesign` only. The Vercel preview was built, but it asks for a Vercel login, so it was not opened. The real sample review ran on this computer instead: 54 s, all clauses checked; accept, edit, reject, legal and the Word download were right, and the file opened in Microsoft Word. 1 real review used.
+
+## 2026-12-31 (session 5, continued): hero, nav bar and colours
+- New shared colours, one-line nav bar with the two buttons, hero with only the large name and the picture, new section "What is ClauseCheck?", folder tabs always at the right.
+- Found and fixed before release: the invisible text box of the large name covered the lower half of the nav links.
+- 100 unit tests, lint, types and build passed. Browser tests with the fake Google server passed at 1366x768 and 1920x1080, with a new contrast check. No real AI call was made. Pushed `redesign` only.

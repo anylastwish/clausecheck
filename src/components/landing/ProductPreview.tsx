@@ -26,7 +26,7 @@ export function ProductPreview() {
             <AppButton>Download contract</AppButton>
           </div>
         </ContractHeader>
-        <OverviewTab result={result} decisions={{}} unchecked={0} isSaved onOpen={nothing} onFilter={nothing} onNext={nothing} />
+        <OverviewTab result={result} decisions={{}} unchecked={0} isSaved={false} onOpen={nothing} onFilter={nothing} onNext={nothing} />
       </div>
     </div>
   );

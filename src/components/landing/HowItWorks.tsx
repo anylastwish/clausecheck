@@ -78,7 +78,7 @@ function UploadPreview() {
       <div className="flex items-center gap-4 border-b border-line pb-5">
         <Icon name="clauses" className="size-9" />
         <div>
-          <h3 className="font-serif text-2xl">{contractName}</h3>
+          <h3 className="text-2xl tracking-tight">{contractName}</h3>
           <p className="text-muted">The sample contract, {clauses.length} clauses</p>
         </div>
       </div>
@@ -123,7 +123,7 @@ const labels: { status: Status; text: string; example: string }[] = [
 function ReviewPreview() {
   return (
     <>
-      <h3 className="font-serif text-2xl">Three labels show where to look</h3>
+      <h3 className="text-2xl tracking-tight">Three labels show where to look</h3>
       <ul className="mt-3">
         {labels.map(({ status, text, example }) => (
           <li key={status} className="grid gap-x-6 gap-y-2 border-t border-line py-5 first:border-0 xl:grid-cols-[12.5rem_1fr]">
@@ -145,7 +145,7 @@ function DecidePreview() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h3 className="mr-auto font-serif text-2xl">{payment.title}</h3>
+        <h3 className="mr-auto text-2xl tracking-tight">{payment.title}</h3>
         <DecisionTag text={shortDecision.accepted} />
         <StatusLabel status="red" quiet />
       </div>

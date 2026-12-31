@@ -55,10 +55,10 @@ export function Sidebar({
     tabList.current?.querySelectorAll("button")[target].focus();
   }
 
-  const link = "flex min-h-11 items-center gap-2.5 rounded px-2 font-medium text-white hover:bg-charcoal-soft";
+  const link = "flex min-h-11 items-center gap-2.5 rounded px-2 font-medium text-white hover:bg-graphite";
 
   return (
-    <aside className="on-dark z-10 bg-charcoal px-3 pt-2 pb-3 text-white md:px-6 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-4 lg:pt-5 lg:pb-4">
+    <aside className="on-dark z-10 bg-ink px-3 pt-2 pb-3 text-white md:px-6 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-4 lg:pt-5 lg:pb-4">
       <div className="flex items-center justify-between gap-3">
         <AppLink goTo={goTo} href="/" className="px-1 py-2 font-serif text-2xl font-semibold tracking-tight">
           {appConfig.name}
@@ -87,7 +87,7 @@ export function Sidebar({
               tabIndex={tab === name ? 0 : -1}
               onClick={() => onTab(name)}
               className={`relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded px-1 text-sm transition-colors duration-150 sm:min-h-12 sm:flex-row sm:gap-2 lg:min-h-16 lg:flex-col lg:items-start lg:gap-1.5 lg:px-3 ${
-                tab === name ? "bg-white font-semibold text-ink" : "bg-charcoal-soft text-[#dddce0] hover:text-white"
+                tab === name ? "bg-white font-semibold text-ink" : "bg-graphite text-[#dddce0] hover:text-white"
               }`}
             >
               <Icon name={icons[name]} className="size-4.5" />
@@ -119,7 +119,7 @@ export function Sidebar({
                   data-tree={clause.id}
                   aria-current={openClause === clause.id || undefined}
                   onClick={() => onOpen(clause.id)}
-                  className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-[0.9375rem] leading-snug text-[#dddce0] -outline-offset-2 hover:bg-charcoal-soft hover:text-white aria-current:bg-charcoal-soft aria-current:font-semibold aria-current:text-white"
+                  className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-[0.9375rem] leading-snug text-[#dddce0] -outline-offset-2 hover:bg-graphite hover:text-white aria-current:bg-graphite aria-current:font-semibold aria-current:text-white"
                 >
                   <span title={`AI: ${statusLabels[label].text}`} className={isDecided ? "text-[#8d8b92]" : iconColour[label]}>
                     <StatusIcon status={label} className="size-4.5" />

@@ -6,7 +6,7 @@ const links = [{ href: "/", text: "Home" }, ...pageLinks, { href: "/review", tex
 
 export function SiteFooter() {
   return (
-    <footer className="on-dark bg-black text-white">
+    <footer className="folder folder-line on-dark bg-ink text-white">
       <div className="container-page pt-14 pb-8">
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-9 gap-y-1">

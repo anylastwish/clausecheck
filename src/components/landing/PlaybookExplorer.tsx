@@ -72,7 +72,7 @@ function RuleExample({ rule }: { rule: Rule }) {
     <div className="fade-in">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 className="font-serif text-3xl">{rule.title}</h3>
+          <h3 className="text-3xl tracking-tight">{rule.title}</h3>
           <p className="mt-2 text-lg">{rule.plain}</p>
         </div>
         <div aria-live="polite" data-demo-label className="flex gap-2 pt-1.5">

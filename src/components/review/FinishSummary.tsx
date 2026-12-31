@@ -37,7 +37,7 @@ export function FinishSummary({
       </section>
     );
   return (
-    <section data-finish aria-labelledby="finish-title" className="on-dark rounded-md bg-charcoal p-4 text-white md:p-6">
+    <section data-finish aria-labelledby="finish-title" className="on-dark rounded-md bg-ink p-4 text-white md:p-6">
       <h2 id="finish-title" ref={titleRef} tabIndex={-1} className="font-serif text-2xl outline-none">
         Everything is decided
       </h2>

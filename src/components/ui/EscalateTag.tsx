@@ -4,7 +4,7 @@ export function EscalateTag({ quiet = false }: { quiet?: boolean }) {
   return (
     <span
       data-escalate={quiet ? "quiet" : "open"}
-      className={`inline-flex items-center py-1 text-sm whitespace-nowrap ${quiet ? "gap-1 text-muted" : "gap-1.5 rounded bg-charcoal px-2.5 font-semibold text-white"}`}
+      className={`inline-flex items-center py-1 text-sm whitespace-nowrap ${quiet ? "gap-1 text-muted" : "gap-1.5 rounded bg-graphite px-2.5 font-semibold text-white"}`}
     >
       <svg
         viewBox="0 0 20 20"

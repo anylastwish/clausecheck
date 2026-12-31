@@ -45,7 +45,7 @@ export function HiddenRisks() {
           { clause: payment, text: payment.text },
         ].map(({ clause, text }) => (
           <div key={clause.id} className="mt-5">
-            <h3 className="font-serif text-xl">
+            <h3 className="text-xl tracking-tight">
               {clause.number}. {clause.title}
             </h3>
             <p className="mt-1 text-lg leading-loose">

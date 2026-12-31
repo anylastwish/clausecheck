@@ -66,8 +66,12 @@
 | Governing law shows "Not checked, see clause N" when that clause could not be checked | "No place named" would claim something nobody checked |
 | The landing preview is made of the real parts, but switched off (`inert`) | It never goes out of date, and it is a picture, not controls |
 | Slider at 30 days or more shows no suggested wording | Nothing is wrong, so there is nothing to fix |
-| Hero: the desktop picture, the large name fading behind it, one small headline and one sentence | User's decision. The name never sits behind text or buttons |
+| Hero: only the large name (the h1) and the desktop picture in front of it. The two buttons are in the nav bar | User's decision. At least two thirds of the letters stay visible |
 | Contract view on a wide screen fills the window; contract and fix panel scroll on their own | Both stay in view at 1366x768, with the decision buttons always visible |
 | Beside the contract the suggested wording comes before the original | The original is already highlighted on the left |
 | Labels stand under the clause heading, not in the sentences. The highlight itself is the button | User's rule. After decisions in clause 2 or 5 the row can need two lines at 1366 px |
 | "AI: Escalate" in grey once the whole clause is decided | User's rule |
+| Shared colours: Obsidian #101010, Graphite #2C2C2C, Mist #F1F1F3, Paper #FFFFFF, Coral #FB9773; darker coral #B4431C for text on light | User's decision. All checked for WCAG AA in the browser |
+| The landing picture no longer says "Saved example"; it says "Every clause checked" (true for that saved run). The review page keeps its "Saved example, not a live result" notice | User's decision, only for the picture |
+| Folder tabs are always at the right. Between two dark sections the tab is drawn as a thin line | Same shape everywhere; without a line it would be invisible |
+| Landing headings use Inter, also inside the cards. Serif stays for the large name, the logo, numbers and the review page | User's rule. Helvetica Neue needs a paid licence |

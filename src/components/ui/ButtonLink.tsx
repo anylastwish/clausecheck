@@ -7,11 +7,11 @@ const styles = {
   outline: "border-white/60 text-white hover:border-white hover:bg-white/10",
 } as const;
 
-export function ButtonLink({ href, variant = "primary", children }: { href: string; variant?: keyof typeof styles; children: ReactNode }) {
+export function ButtonLink({ href, variant = "primary", small = false, children }: { href: string; variant?: keyof typeof styles; small?: boolean; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className={`inline-flex min-h-12 items-center justify-center rounded-full border px-6 font-semibold whitespace-nowrap transition-colors duration-150 ${styles[variant]}`}
+      className={`inline-flex items-center justify-center rounded-full border font-semibold whitespace-nowrap transition-colors duration-150 ${small ? "min-h-11 px-4.5 text-[0.9375rem]" : "min-h-12 px-6"} ${styles[variant]}`}
     >
       {children}
     </Link>

@@ -2,11 +2,13 @@
 
 /* The look of every page, in one place. Change a colour here and it changes everywhere. */
 :root {
-  --ink: #111111;
-  --charcoal: #1c1c1c;
-  --charcoal-soft: #2b2b2b;
-  --page: #f0eff1;
-  --foreground: #111111;
+  /* Obsidian: dark sections and text. */
+  --ink: #101010;
+  /* Graphite: cards and tiles on dark. */
+  --graphite: #2c2c2c;
+  /* Mist: the light background. Cards on it are Paper, plain white. */
+  --page: #f1f1f3;
+  --foreground: var(--ink);
   --muted: #5a595e;
   --line: #dbdade;
   /* Borders of fields and buttons: strong enough to see. */
@@ -16,9 +18,9 @@
 
   /* The one accent: main buttons, progress, small highlights. Never a review label.
      Text on coral is always ink. Coral-coloured text on a light background is coral-text. */
-  --coral: #ff9a6e;
-  --coral-hover: #ffb08c;
-  --coral-soft: #ffe8dd;
+  --coral: #fb9773;
+  --coral-hover: #fcae92;
+  --coral-soft: #fee8e0;
   --coral-text: #b4431c;
 
   /* Review labels only. Do not use these for decoration. */
@@ -34,8 +36,7 @@
 
 @theme inline {
   --color-ink: var(--ink);
-  --color-charcoal: var(--charcoal);
-  --color-charcoal-soft: var(--charcoal-soft);
+  --color-graphite: var(--graphite);
   --color-page: var(--page);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -94,7 +95,7 @@ body {
   .card {
     border-radius: 0.375rem;
     background: #ffffff;
-    box-shadow: 0 1px 3px rgb(17 17 17 / 0.07);
+    box-shadow: 0 1px 3px rgb(16 16 16 / 0.07);
   }
 
   .card-inner {
@@ -102,7 +103,7 @@ body {
     border-radius: 0.375rem;
   }
 
-  /* Folder tab: this section reaches up into the one above it. */
+  /* Folder tab: this section reaches up into the one above it, always at the right. */
   .folder {
     position: relative;
   }
@@ -111,16 +112,31 @@ body {
     content: "";
     position: absolute;
     bottom: calc(100% - 1px);
-    left: 0;
+    right: 0;
     width: min(62%, max(20rem, 50% - 10rem));
     height: 1.75rem;
     background: inherit;
-    clip-path: polygon(0 100%, 0 0, calc(100% - 1.75rem) 0, 100% 100%);
+    clip-path: polygon(0 100%, 1.75rem 0, 100% 0, 100% 100%);
   }
 
-  .folder-right::before {
+  /* The same tab between two dark sections, drawn as a thin line. */
+  .folder-line {
+    border-top: 1px solid var(--night-line);
+  }
+
+  .folder-line::before {
+    bottom: 100%;
+    background: var(--night-line);
+  }
+
+  .folder-line::after {
+    content: "";
+    position: absolute;
     right: 0;
-    left: auto;
+    bottom: calc(100% - 1px);
+    width: calc(min(62%, max(20rem, 50% - 10rem)) - 1px);
+    height: 1.75rem;
+    background: inherit;
     clip-path: polygon(0 100%, 1.75rem 0, 100% 0, 100% 100%);
   }
 
@@ -132,7 +148,7 @@ body {
     left: calc(100% - 1px);
     width: 0.8rem;
     height: 100%;
-    background: var(--charcoal);
+    background: var(--ink);
     clip-path: polygon(0 0, 100% 0.8rem, 100% calc(100% - 0.8rem), 0 100%);
   }
 
@@ -204,18 +220,18 @@ body {
   }
 
   .hero-glow {
-    background: radial-gradient(110% 95% at 88% 100%, var(--coral) 0%, #b0603f 28%, #4a291d 58%, var(--ink) 88%);
+    background: radial-gradient(110% 95% at 88% 100%, var(--coral) 0%, #ad6047 28%, #49291f 58%, var(--ink) 88%);
   }
 
-  /* The large name behind the desktop: it fades out towards the bottom. */
+  /* The large name behind the desktop: a little softer towards the bottom. */
   .hero-name {
     color: transparent;
-    background: linear-gradient(to bottom, rgb(255 154 110 / 0.6), rgb(255 154 110 / 0.06) 85%);
+    background: linear-gradient(to bottom, var(--coral) 25%, rgb(251 151 115 / 0.45));
     background-clip: text;
   }
 
   .findings-head {
-    background: linear-gradient(115deg, #ffffff 15%, var(--coral-soft) 60%, #ffc4a8);
+    background: linear-gradient(115deg, #ffffff 15%, var(--coral-soft) 60%, #fdcab7);
   }
 
   @media (min-width: 48rem) {
