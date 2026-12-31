@@ -1,7 +1,7 @@
 import type { ReviewError } from "@/lib/reviewTypes";
 import { AppButton, appButtonClass } from "./AppButton";
 import { AppLink } from "./AppLink";
-import { TopBar } from "./TopBar";
+import { Screen } from "./Screen";
 import { PreviewNote } from "./WorkingScreen";
 
 export function ErrorScreen({
@@ -19,16 +19,9 @@ export function ErrorScreen({
   isPreview?: boolean;
 }) {
   return (
-    <div className="in-app flex-1 bg-app">
-      <TopBar />
-      <main id="main" className="mx-auto w-full max-w-2xl px-4 py-10 md:py-14">
-        {isPreview && <PreviewNote />}
-        <div className="card p-6 md:p-8">
-          <h1 tabIndex={-1} ref={(node) => node?.focus()} className="headline text-3xl outline-none">
-            {error.title}
-          </h1>
-          <p className="mt-3 text-lg text-app-muted">{error.message}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
+    <Screen focusTitle title={error.title} intro={error.message}>
+      {isPreview && <PreviewNote />}
+          <div className="mt-2 flex flex-wrap gap-3">
             {error.canRetry ? (
               <AppButton variant="primary" onClick={onRetry}>
                 Try again
@@ -39,19 +32,17 @@ export function ErrorScreen({
               </AppLink>
             )}
             {onSaved && (
-              <AppButton variant={error.canRetry ? "soft" : "primary"} onClick={onSaved}>
+              <AppButton variant={error.canRetry ? "outline" : "primary"} onClick={onSaved}>
                 Open the saved example
               </AppButton>
             )}
             <AppButton onClick={onBack}>Back</AppButton>
           </div>
           {onSaved && (
-            <p className="mt-4 text-sm text-app-muted">
+            <p className="mt-4 text-sm text-muted">
               The saved example is an earlier real result for this sample contract. It is not a live result.
             </p>
           )}
-        </div>
-      </main>
-    </div>
+    </Screen>
   );
 }

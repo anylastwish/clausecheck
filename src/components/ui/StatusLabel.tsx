@@ -13,24 +13,30 @@ const icons: Record<Status, string> = {
   green: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM6.8 10.2l2.2 2.2 4.3-4.6",
 };
 
+export function StatusIcon({ status, className = "size-4.5" }: { status: Status; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={icons[status]} />
+    </svg>
+  );
+}
+
 export function StatusLabel({ status }: { status: Status }) {
   const { text, className } = statusLabels[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-semibold ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-semibold whitespace-nowrap ${className}`}
     >
-      <svg
-        viewBox="0 0 20 20"
-        className="size-4.5 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={icons[status]} />
-      </svg>
+      <StatusIcon status={status} />
       {text}
     </span>
   );

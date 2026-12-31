@@ -6,7 +6,7 @@ import type { ReviewInput } from "@/lib/reviewTypes";
 import { AppButton, appButtonClass } from "./AppButton";
 import { AppLink } from "./AppLink";
 import { Icon } from "./Icon";
-import { TopBar } from "./TopBar";
+import { Screen } from "./Screen";
 
 const characterLimit = inputLimits.textCharacters.toLocaleString("en-US");
 
@@ -56,15 +56,12 @@ export function StartScreen({
   }
 
   return (
-    <div className="in-app flex-1 bg-app">
-      <TopBar />
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 py-10 md:px-6 md:py-14">
-        <h1 className="headline text-3xl md:text-5xl">Review a contract</h1>
-        <p className="mt-3 max-w-2xl text-lg text-app-muted">
-          Add the contract your vendor sent you, or open the sample to see how a review looks.
-        </p>
-
-        <div className="mt-6 rounded-xl border border-foreground bg-white p-4">
+    <Screen
+      wide
+      title="Review a contract"
+      intro="Add the contract your vendor sent you, or open the sample to see how a review looks."
+    >
+        <div className="rounded-md border-2 border-ink bg-white p-4">
           <p className="font-semibold">Do not upload confidential contracts.</p>
           <p className="mt-1">
             Your contract text is sent to Google Gemini. This demo uses its free tier, so
@@ -75,7 +72,7 @@ export function StartScreen({
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <section aria-labelledby="upload-title" className="card flex flex-col p-5 md:p-6">
-            <h2 id="upload-title" className="text-lg font-semibold">
+            <h2 id="upload-title" className="font-serif text-2xl">
               Upload a Word file
             </h2>
             <label
@@ -85,15 +82,15 @@ export function StartScreen({
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={drop}
-              className={`mt-4 flex min-h-52 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--focus) ${
-                dragging ? "border-app-blue bg-app-blue-soft" : "border-[#8a8d95] hover:bg-app-blue-soft"
+              className={`mt-4 flex min-h-52 flex-1 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--focus) ${
+                dragging ? "border-coral bg-coral-soft" : "border-control hover:bg-page"
               }`}
             >
-              <Icon name="upload" className="size-7 text-app-blue" />
+              <Icon name="upload" className="size-7 text-ink" />
               <span className="mt-3 max-w-full font-semibold wrap-anywhere">
                 {file ? file.name : "Drop a .docx file here, or choose one"}
               </span>
-              <span className="mt-1 text-sm text-app-muted">
+              <span className="mt-1 text-sm text-muted">
                 {file ? "Choose another file to replace it" : `One file, up to ${inputLimits.fileText}`}
               </span>
               <input
@@ -122,7 +119,7 @@ export function StartScreen({
           </section>
 
           <section aria-labelledby="paste-title" className="card flex flex-col p-5 md:p-6">
-            <h2 id="paste-title" className="text-lg font-semibold">
+            <h2 id="paste-title" className="font-serif text-2xl">
               <label htmlFor="contract-text">Paste the contract text</label>
             </h2>
             <textarea
@@ -133,9 +130,9 @@ export function StartScreen({
                 onText(event.target.value);
                 setTextError(null);
               }}
-              className="mt-4 min-h-52 w-full flex-1 resize-y rounded-xl border border-[#8a8d95] p-3"
+              className="mt-4 min-h-52 w-full flex-1 resize-y rounded-md border border-control p-3"
             />
-            <p id="text-count" className="mt-2 text-sm text-app-muted">
+            <p id="text-count" className="mt-2 text-sm text-muted">
               {text.length.toLocaleString("en-US")} of {characterLimit} characters
             </p>
             <p id="text-error" role="alert" className="mt-2 text-sm font-medium text-label-red empty:hidden">
@@ -152,19 +149,17 @@ export function StartScreen({
           className="card mt-4 flex flex-wrap items-center justify-between gap-4 p-5 md:p-6"
         >
           <div className="max-w-xl">
-            <h2 id="sample-title" className="text-lg font-semibold">
+            <h2 id="sample-title" className="font-serif text-2xl">
               No contract at hand?
             </h2>
-            <p className="mt-1 text-app-muted">
+            <p className="mt-1 text-muted">
               The sample is a short vendor agreement. It gets the same live review as your own contract.
             </p>
           </div>
-          <AppLink href="/review?sample=1" className={appButtonClass("soft")}>
+          <AppLink href="/review?sample=1" className={appButtonClass()}>
             Try the sample contract
           </AppLink>
         </section>
-
-      </main>
-    </div>
+    </Screen>
   );
 }

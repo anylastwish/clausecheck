@@ -33,10 +33,10 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className={`in-app overscroll-contain bg-white p-0 text-foreground backdrop:bg-black/40 ${
+      className={`overscroll-contain bg-white p-0 text-foreground on-light backdrop:bg-black/50 ${
         side
           ? "panel-in m-0 ml-auto h-dvh max-h-none w-full max-w-none sm:max-w-[38rem]"
-          : "m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl"
+          : "m-auto w-[calc(100%-2rem)] max-w-lg rounded-md"
       }`}
     >
       {children}

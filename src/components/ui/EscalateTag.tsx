@@ -1,7 +1,7 @@
 /** Separate from the three labels: this item needs senior or legal sign-off. */
 export function EscalateTag() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-escalate-bg px-2.5 py-1 text-sm font-semibold text-escalate">
+    <span className="inline-flex items-center gap-1.5 rounded bg-charcoal px-2.5 py-1 text-sm font-semibold text-white">
       <svg
         viewBox="0 0 20 20"
         className="size-4.5 shrink-0"

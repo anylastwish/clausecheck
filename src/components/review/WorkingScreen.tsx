@@ -2,7 +2,8 @@ import type { RetryReason } from "@/lib/ai";
 import type { ReviewProgress, ReviewStepId, ReviewStepStatus } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
 import { Icon } from "./Icon";
-import { TopBar } from "./TopBar";
+import { PillLine } from "./PillLine";
+import { Screen } from "./Screen";
 
 export const steps: { id: ReviewStepId; title: string; text: string }[] = [
   { id: "split", title: "Split", text: "Separate the contract into clauses" },
@@ -42,41 +43,42 @@ export function WorkingScreen({
   onCancel?: () => void;
   isPreview?: boolean;
 }) {
+  const done = steps.filter(({ id }) => progress[id] === "done").length;
   return (
-    <div className="in-app flex-1 bg-app">
-      <TopBar />
-      <main id="main" className="mx-auto w-full max-w-2xl px-4 py-10 md:py-14">
+    <Screen
+      title={isSample ? "Reviewing the sample contract" : "Reviewing your contract"}
+      intro="A short contract usually takes 1 to 2 minutes. Keep this page open until it is done."
+    >
         {isPreview && <PreviewNote />}
-        <h1 className="headline text-3xl md:text-4xl">{isSample ? "Reviewing the sample contract" : "Reviewing your contract"}</h1>
-        <p className="mt-3 text-app-muted">A short contract usually takes 1 to 2 minutes. Keep this page open until it is done.</p>
+        <PillLine value={done} max={steps.length} text={`${done} of ${steps.length} steps done`} />
         <div role="status">
           {waiting && (
-            <p data-waiting className="mt-6 rounded-xl border-2 border-foreground bg-white px-4 py-3 font-medium">
+            <p data-waiting className="mt-4 rounded-md border-2 border-ink bg-white px-4 py-3 font-medium">
               {waitingText[waiting]}. The review goes on by itself.
             </p>
           )}
         </div>
-        <ol className="card mt-6 px-5 md:px-6" aria-live="polite">
+        <ol className="card mt-4 px-4 md:px-6" aria-live="polite">
           {steps.map((step, index) => {
             const status = progress[step.id];
             return (
               <li
                 key={step.id}
-                className="flex items-center gap-4 border-b border-app-line py-4 last:border-0"
+                className="flex items-center gap-4 border-b border-line py-4 last:border-0"
               >
                 <span
                   className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                    status === "waiting" ? "bg-app text-app-muted" : "bg-app-blue text-white"
+                    status === "waiting" ? "bg-page text-muted" : status === "done" ? "bg-ink text-white" : "bg-coral text-ink"
                   }`}
                 >
                   {status === "done" ? <Icon name="check" className="size-4.5" /> : index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{step.title}</span>
-                  <span className="block text-sm text-app-muted">{step.text}</span>
+                  <span className="block font-serif text-xl">{step.title}</span>
+                  <span className="block text-sm text-muted">{step.text}</span>
                 </span>
                 <span
-                  className={`text-sm font-medium ${status === "running" ? "text-app-blue" : "text-app-muted"}`}
+                  className={`text-sm font-medium ${status === "running" ? "text-coral-text" : "text-muted"}`}
                 >
                   {statusText[status]}
                 </span>
@@ -87,14 +89,13 @@ export function WorkingScreen({
         <AppButton className="mt-5" onClick={onCancel}>
           Cancel review
         </AppButton>
-      </main>
-    </div>
+    </Screen>
   );
 }
 
 export function PreviewNote() {
   return (
-    <p className="mb-6 rounded-xl border border-app-blue bg-app-blue-soft p-4 font-medium">
+    <p className="mb-6 rounded-md border border-ink bg-white p-4 font-medium">
       Developer preview of this screen. No review is running.
     </p>
   );

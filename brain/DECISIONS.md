@@ -50,3 +50,12 @@
 | New wording may use the contract's own defined terms, but no other party name that the clause does not use | A strict ban would refuse the right fix: clause 5 never says "Customer", yet the fix must |
 | Wrong name: the Redliner is asked once more, within the same 2 attempts as other refusals; then yellow without a fix. Governing law drafts too | User's rule. Keeps the number of free requests the same |
 | `connect-engine` was merged into `main` by moving `main` forward, without a merge commit | `main` had no work of its own, so history stays simple and nothing is rewritten |
+| **Redesign: the Meridian images in `context/images/meridian/` replace the older HireLaw and Direx references** (2026-12-31) | User's decision. Style only: no name, logo, text, people or numbers from them |
+| All colours and shapes live in `globals.css`. Coral is for main buttons, progress and small highlights, never for a review label | User's rule. Labels must stay clear |
+| Contract view: a quote is highlighted only when it is found exactly once in its clause. Otherwise it is listed at the top of the clause | Never highlight a guess. Logic in `lib/contractView.ts`, with tests |
+| Findings on overlapping words share one highlight, in the colour of the most serious label; each keeps its own label button | Clause 5 has two findings on the same sentence |
+| Contract and findings side by side from 1200 px; below that the full-height panel | Both columns stay readable |
+| Overview cards 03 and 04 use the full width, unlike the reference | Clause rows with up to three labels do not fit in half a screen |
+| "Could not be checked" is its own row in Risk by topic | Calling it "No rule covers this" would be wrong |
+| A search started outside the list clears the label filter | An old filter could hide every result |
+| The message after a decision is in the finding's card, not in a floating box | It is where the user just clicked, and it cannot cover anything |

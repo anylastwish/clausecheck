@@ -1,6 +1,8 @@
 # Status
 
-**Now:** the full product is live at https://clausecheck-drab.vercel.app since 2026-12-31. All phases are finished.
+**Now: redesign, on the branch `redesign` (not pushed, not live).** Stage 1 (style and review page) is done and waits for the user's "go". Next: Stage 2 (new landing page), Stage 3 (final check, one real review, push the branch for a preview). Merge into `main` only after a clear yes.
+
+**Live site:** the full product is live at https://clausecheck-drab.vercel.app since 2026-12-31. All phases are finished.
 
 | Phase | State |
 |---|---|

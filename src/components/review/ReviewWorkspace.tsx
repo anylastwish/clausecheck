@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   allItems,
   changeSummary,
@@ -19,22 +19,29 @@ import type { RetryReason } from "@/lib/ai";
 import { startLiveReview } from "@/lib/liveReview";
 import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
 import { clauseEdits } from "@/lib/textEdits";
-import { AppButton, appButtonClass } from "./AppButton";
-import { AppLink } from "./AppLink";
+import { AppButton } from "./AppButton";
 import { ChangesTab } from "./ChangesTab";
-import { ClausePanel, type Drafts } from "./ClausePanel";
+import { ClauseFindings, ClausePanel, type Drafts, type Target } from "./ClausePanel";
 import { ClausesTab } from "./ClausesTab";
+import { ContractView } from "./ContractView";
+import { CountRing } from "./CountRing";
 import { ClearDialog, DownloadDialog } from "./Dialogs";
+import { FinishSummary } from "./FinishSummary";
 import { Icon } from "./Icon";
 import { MoreMenu } from "./MoreMenu";
 import { OverviewTab } from "./OverviewTab";
 import { RulebookTab } from "./RulebookTab";
-import { Stepper } from "./Stepper";
-import { TopBar } from "./TopBar";
+import { Sidebar, type Tab } from "./Sidebar";
 import { UncheckedNotice } from "./UncheckedNotice";
+import { ViewSwitch, type ClauseView } from "./ViewSwitch";
 
-const tabs = ["Overview", "Clauses", "Changes", "Rulebook"] as const;
-type Tab = (typeof tabs)[number];
+/** Wide enough to read the contract and its findings side by side. */
+const wideScreen = "(min-width: 75rem)";
+function watchWidth(changed: () => void) {
+  const query = window.matchMedia(wideScreen);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
 
 type OpenDialog = { name: "download" } | { name: "clear"; action: string; then: () => void } | null;
 
@@ -60,13 +67,18 @@ export function ReviewWorkspace({
   const [drafts, setDrafts] = useState<Drafts>({});
   const [filter, setFilter] = useState<LabelFilter>("all");
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<ClauseView>("List");
   const [openClause, setOpenClause] = useState<string | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
+  const isWide = useSyncExternalStore(watchWidth, () => window.matchMedia(wideScreen).matches, () => false);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [retry, setRetry] = useState<{ progress: ReviewProgress | null; waiting?: RetryReason | null } | null>(null);
   const [retryError, setRetryError] = useState<ReviewError | null>(null);
   const retrying = useRef<AbortController | null>(null);
   const tabList = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const finishTitle = useRef<HTMLHeadingElement>(null);
 
   const isSaved = savedOn !== null;
   const touched = (findingId: string) => decisions[findingId] !== undefined || drafts[findingId] !== undefined;
@@ -82,10 +94,13 @@ export function ReviewWorkspace({
   const unchecked = uncheckedCount(result);
   const decided = items.length - undecided.length;
   const unsaved = Object.values(drafts).filter((draft) => draft !== undefined).length;
-  const forLegal = items.filter(({ finding }) => decisions[finding.id]?.kind === "legal").length;
   const changes = items.filter(({ finding }) => newWording(finding, decisions[finding.id])).length;
   const hasWork = decided + unsaved > 0;
-  const panelClause = result.clauses.find((clause) => clause.id === openClause);
+  const readsContract = tab === "Clauses" && view === "Contract";
+  const sideBySide = readsContract && isWide;
+  const shownClause =
+    result.clauses.find((clause) => clause.id === openClause) ??
+    (sideBySide ? (undecided[0]?.clause ?? result.clauses[0]) : undefined);
 
   // Refreshing or closing the page would lose the decisions, so the browser asks first.
   useEffect(() => {
@@ -137,6 +152,8 @@ export function ReviewWorkspace({
     setDecisions({});
     setDrafts({});
     clearFilters();
+    close();
+    setView("List");
     setTab("Overview");
     setDialog(null);
   }
@@ -190,25 +207,68 @@ export function ReviewWorkspace({
     }
   }
 
-  function moveTab(event: KeyboardEvent) {
-    const index = tabs.indexOf(tab);
-    const target = {
-      ArrowRight: (index + 1) % tabs.length,
-      ArrowLeft: (index + tabs.length - 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    setTab(tabs[target]);
-    tabList.current?.querySelectorAll("button")[target].focus();
+  function open(clauseId: string, findingId?: string) {
+    setOpenClause(clauseId);
+    setTarget(findingId ? { findingId } : null);
   }
 
+  function close() {
+    setOpenClause(null);
+    setTarget(null);
+  }
+
+  function showTab(next: Tab) {
+    close();
+    setTab(next);
+  }
+
+  function showFilter(next: LabelFilter) {
+    showTab("Clauses");
+    setView("List");
+    setQuery("");
+    setFilter(next);
+    // The clicked number disappears, so focus moves to the list it opened.
+    setTimeout(() => panel.current?.focus());
+  }
+
+  /** The next open finding after this one, starting again at the top when needed. */
+  function openNext(findingId?: string) {
+    const from = items.findIndex(({ finding }) => finding.id === findingId) + 1;
+    const next = [...items.slice(from), ...items.slice(0, from)].find(({ finding }) => !decisions[finding.id]);
+    if (next) return open(next.clause.id, next.finding.id);
+    close();
+    setTimeout(() => finishTitle.current?.focus());
+  }
+
+  const findingProps = shownClause && {
+    clauses: result.clauses,
+    clause: shownClause,
+    decisions,
+    drafts,
+    left: undecided.length,
+    isSaved,
+    target,
+    onDecide: decide,
+    onDraft: setDraft,
+    onOpen: (clauseId: string) => open(clauseId),
+  };
+
   return (
-    <div className="in-app flex-1 bg-app">
-      <TopBar goTo={goTo}>
-        <label className="order-last flex min-h-11 w-full items-center gap-2 rounded-full border border-[#8a8d95] px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus) md:order-none md:max-w-md">
-          <Icon name="search" className="size-5 text-app-muted" />
+    <div className="flex-1 bg-page lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <Sidebar
+        tab={tab}
+        onTab={showTab}
+        tabList={tabList}
+        changes={changes}
+        clauses={result.clauses}
+        openClause={shownClause?.id ?? null}
+        onOpen={open}
+        goTo={goTo}
+      />
+
+      <main id="main" className="mx-auto grid w-full max-w-[96rem] grid-cols-1 content-start gap-4 px-3 pt-4 pb-14 md:px-6 lg:pl-8">
+        <label className="card flex min-h-12 items-center gap-3 border border-control px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)">
+          <Icon name="search" className="size-5 text-muted" />
           <span className="sr-only">Search clauses</span>
           <input
             type="search"
@@ -216,40 +276,19 @@ export function ReviewWorkspace({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              if (event.target.value.trim()) setTab("Clauses");
+              if (!event.target.value.trim() || (tab === "Clauses" && view === "List")) return;
+              // A search from another place looks at all clauses, not at an old filter.
+              setFilter("all");
+              showTab("Clauses");
+              setView("List");
             }}
-            className="w-full bg-transparent outline-none placeholder:text-app-muted"
+            className="w-full bg-transparent py-2 outline-none placeholder:text-muted"
           />
         </label>
-        <AppLink goTo={goTo} href="/review" className={appButtonClass("soft")}>
-          New review
-        </AppLink>
-      </TopBar>
-
-      <main id="main" className="mx-auto grid w-full max-w-[92rem] grid-cols-1 gap-4 px-3 pt-4 pb-14 md:px-6">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-x-2 px-1 text-[0.95rem] text-app-muted">
-            <li>
-              <AppLink goTo={goTo} href="/" className="inline-block py-2 hover:underline">
-                Home
-              </AppLink>
-            </li>
-            <li className="flex items-center gap-2">
-              <Icon name="chevron" className="size-4" />
-              <AppLink goTo={goTo} href="/review" className="inline-block py-2 hover:underline">
-                Review
-              </AppLink>
-            </li>
-            <li aria-current="page" className="flex items-center gap-2 font-medium text-app-blue">
-              <Icon name="chevron" className="size-4" />
-              {result.contractName}
-            </li>
-          </ol>
-        </nav>
 
         {isSaved && (
-          <div className="flex gap-3 rounded-xl border border-app-blue bg-app-blue-soft px-4 py-3">
-            <Icon name="info" className="mt-0.5 size-5 text-app-blue" />
+          <div className="flex gap-3 rounded-md border border-coral-text bg-coral-soft px-4 py-3">
+            <Icon name="info" className="mt-0.5 size-5 text-ink" />
             <p>
               <strong>Saved example, not a live result.</strong> The AI gave these results for the sample
               contract on {savedOn}.
@@ -257,7 +296,7 @@ export function ReviewWorkspace({
           </div>
         )}
         {(result.warnings ?? []).map((warning) => (
-          <div key={warning} data-warning className="flex gap-3 rounded-xl border border-foreground bg-white px-4 py-3">
+          <div key={warning} data-warning className="flex gap-3 rounded-md border border-ink bg-white px-4 py-3">
             <Icon name="info" className="mt-0.5 size-5" />
             <p>{warning}</p>
           </div>
@@ -277,30 +316,36 @@ export function ReviewWorkspace({
           />
         )}
 
-        <section aria-labelledby="contract-title" className="card flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 id="contract-title" className="text-2xl font-semibold tracking-tight md:text-[1.75rem]">
+        <section aria-labelledby="contract-title" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-2 md:py-4">
+          <div className="flex min-w-0 flex-1 basis-80 items-center gap-4 md:gap-6">
+            <CountRing
+              count={result.clauses.filter((clause) => clause.findings.length === 0).length}
+              total={result.clauses.length}
+            />
+            <div className="min-w-0">
+              <h1 id="contract-title" className="font-serif text-[1.65rem] leading-tight text-balance wrap-break-word md:text-3xl">
                 {result.contractName}
               </h1>
-              <span
-                data-badge
-                className={`rounded border px-2 py-0.5 text-sm font-semibold ${
-                  undecided.length > 0
-                    ? "border-app-blue bg-app-blue-soft text-app-blue"
-                    : "border-app-blue bg-app-blue text-white"
-                }`}
-              >
-                {undecided.length > 0 ? "In review" : "Ready"}
-              </span>
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted">
+                <span
+                  data-badge
+                  className={`rounded-full border border-ink px-3 py-0.5 text-sm font-semibold ${
+                    undecided.length > 0 ? "text-ink" : "bg-ink text-white"
+                  }`}
+                >
+                  {undecided.length > 0 ? "In review" : "Ready"}
+                </span>
+                <span className="hidden sm:inline">
+                  {result.details.vendor ?? "Vendor not found"} and {result.details.customer ?? "customer not found"}
+                </span>
+              </p>
             </div>
-            <p className="mt-1 text-app-muted">
-              {result.details.vendor ?? "Vendor not found"} and{" "}
-              {result.details.customer ?? "customer not found"}
-            </p>
           </div>
+          <p className="w-full text-muted sm:hidden">
+            {result.details.vendor ?? "Vendor not found"} and {result.details.customer ?? "customer not found"}
+          </p>
           <div className="flex flex-wrap items-center gap-3">
-            <p data-left role="status" className="w-full text-sm font-medium sm:mr-2 sm:w-auto">
+            <p data-left role="status" className="w-full font-medium sm:mr-2 sm:w-auto">
               {undecided.length > 0 ? `${plural(undecided.length, "item")} left to decide` : "Nothing left to decide"}
             </p>
             <div className="flex w-full items-center gap-3 sm:w-auto">
@@ -328,46 +373,53 @@ export function ReviewWorkspace({
           </div>
         </section>
 
-        <div className="card grid grid-cols-1 gap-4 p-3 md:p-5">
-          <div
-            ref={tabList}
-            role="tablist"
-            aria-label="Review sections"
-            onKeyDown={moveTab}
-            className="flex flex-wrap justify-between sm:justify-start sm:gap-3"
-          >
-            {tabs.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`tab-${name}`}
-                aria-selected={tab === name}
-                aria-controls="tab-panel"
-                tabIndex={tab === name ? 0 : -1}
-                onClick={() => setTab(name)}
-                className={`min-h-11 cursor-pointer shrink-0 rounded-full border-2 px-2 text-sm sm:px-4 sm:text-[0.95rem] ${
-                  tab === name
-                    ? "border-app-blue bg-app-blue-soft font-semibold text-app-blue"
-                    : "border-transparent text-app-muted hover:text-foreground"
-                }`}
-              >
-                {name}
-                {name === "Changes" && changes > 0 && ` (${changes})`}
-              </button>
-            ))}
-          </div>
-          {/* On a phone the stepper is tall, so it shows on the Overview only. */}
-          <div className={tab === "Overview" ? "" : "hidden md:block"}>
-            <Stepper left={undecided.length} forLegal={forLegal} unchecked={unchecked} isSaved={isSaved} />
-          </div>
-        </div>
+        {items.length > 0 && undecided.length === 0 && (
+          <FinishSummary result={result} decisions={decisions} titleRef={finishTitle} />
+        )}
 
-        <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="grid grid-cols-1 gap-4">
+        <div
+          ref={panel}
+          id="tab-panel"
+          role="tabpanel"
+          tabIndex={-1}
+          aria-labelledby={`tab-${tab}`}
+          className="grid scroll-mt-4 grid-cols-1 gap-4 outline-none"
+        >
           {tab === "Overview" && (
-            <OverviewTab result={result} decisions={decisions} onOpen={setOpenClause} />
+            <OverviewTab
+              result={result}
+              decisions={decisions}
+              unchecked={unchecked}
+              isSaved={isSaved}
+              onOpen={open}
+              onFilter={showFilter}
+              onNext={() => openNext()}
+            />
           )}
           {tab === "Clauses" && (
+            <ViewSwitch
+              view={view}
+              onView={(next) => {
+                close();
+                setView(next);
+              }}
+            />
+          )}
+          {readsContract && (
+            <div className={sideBySide ? "grid grid-cols-[minmax(0,1fr)_27rem] items-start gap-4" : ""}>
+              <ContractView result={result} decisions={decisions} openClause={shownClause?.id ?? null} onOpen={open} />
+              {sideBySide && findingProps && (
+                <section
+                  aria-labelledby="clause-title"
+                  data-side
+                  className="card sticky top-4 h-[calc(100dvh-2rem)] overflow-hidden"
+                >
+                  <ClauseFindings {...findingProps} onNext={openNext} />
+                </section>
+              )}
+            </div>
+          )}
+          {tab === "Clauses" && !readsContract && (
             <ClausesTab
               result={result}
               decisions={decisions}
@@ -375,7 +427,7 @@ export function ReviewWorkspace({
               query={query}
               onFilter={setFilter}
               onClear={clearFilters}
-              onOpen={setOpenClause}
+              onOpen={open}
             />
           )}
           {tab === "Changes" && (
@@ -390,23 +442,10 @@ export function ReviewWorkspace({
           )}
           {tab === "Rulebook" && <RulebookTab />}
         </div>
-        <p className="px-1 text-sm text-app-muted">Demo project. Not legal advice.</p>
+        <p className="px-1 text-sm text-muted">Demo project. Not legal advice.</p>
       </main>
 
-      {panelClause && (
-        <ClausePanel
-          clauses={result.clauses}
-          clause={panelClause}
-          decisions={decisions}
-          drafts={drafts}
-          left={undecided.length}
-          isSaved={isSaved}
-          onDecide={decide}
-          onDraft={setDraft}
-          onOpen={setOpenClause}
-          onClose={() => setOpenClause(null)}
-        />
-      )}
+      {!sideBySide && findingProps && <ClausePanel {...findingProps} onNext={openNext} onClose={close} />}
       {dialog?.name === "download" && (
         <DownloadDialog
           undecided={undecided}
@@ -420,7 +459,7 @@ export function ReviewWorkspace({
           onClose={() => setDialog(null)}
           onOpenClause={(clauseId) => {
             setDialog(null);
-            setOpenClause(clauseId);
+            open(clauseId);
           }}
         />
       )}

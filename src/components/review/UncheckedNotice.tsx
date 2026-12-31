@@ -25,7 +25,7 @@ export function UncheckedNotice({
 }) {
   const step = steps.find(({ id }) => retry?.progress?.[id] === "running");
   return (
-    <section aria-label="Unchecked clauses" data-unchecked className="flex gap-3 rounded-xl border-2 border-foreground bg-white px-4 py-3">
+    <section aria-label="Unchecked clauses" data-unchecked className="flex gap-3 rounded-md border-2 border-foreground bg-white px-4 py-3">
       <Icon name="info" className="mt-0.5 size-5" />
       <div className="min-w-0 flex-1">
         <div role="status">
@@ -46,7 +46,7 @@ export function UncheckedNotice({
                 </p>
               )}
               {retryable < unchecked && (
-                <p className="mt-1 text-app-muted">Clauses you already decided on or are editing are not checked again.</p>
+                <p className="mt-1 text-muted">Clauses you already decided on or are editing are not checked again.</p>
               )}
             </>
           )}

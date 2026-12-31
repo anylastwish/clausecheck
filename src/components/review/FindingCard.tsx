@@ -13,7 +13,7 @@ import { Icon } from "./Icon";
 /** Says who the wording comes from. Edited wording is never shown as checked by AI. */
 export function WordingSource({ kind }: { kind: Decision["kind"] }) {
   return (
-    <span className="rounded-full border border-app-line bg-app px-3 py-1 text-sm font-medium">
+    <span className="rounded-full border border-line bg-page px-3 py-1 text-sm font-medium">
       {decisionText[kind]}
     </span>
   );
@@ -22,7 +22,7 @@ export function WordingSource({ kind }: { kind: Decision["kind"] }) {
 /** Accepting a suggestion must never look as if it solved everything. */
 export function RemainingRisk({ text }: { text: string }) {
   return (
-    <p data-remaining-risk className="mt-3 flex gap-2.5 rounded-lg border-2 border-foreground bg-white p-3">
+    <p data-remaining-risk className="mt-3 flex gap-2.5 rounded-lg border-2 border-ink bg-white p-3">
       <Icon name="info" className="mt-0.5 size-5" />
       <span>
         <strong>Still open after this change:</strong> {text}
@@ -45,6 +45,8 @@ export function FindingCard({
   draft,
   onDecide,
   onDraft,
+  nextText,
+  onNext,
 }: {
   finding: Finding;
   decision: Decision | undefined;
@@ -52,6 +54,8 @@ export function FindingCard({
   draft: string | undefined;
   onDecide: (decision: Decision | undefined) => void;
   onDraft: (text: string | undefined) => void;
+  nextText: string;
+  onNext: () => void;
 }) {
   const id = useId();
   const [problem, setProblem] = useState<string | null>(null);
@@ -87,7 +91,7 @@ export function FindingCard({
         <StatusLabel status={finding.label} />
         {finding.escalateReason && <EscalateTag />}
       </div>
-      <h3 id={`${id}-title`} className="mt-3 text-lg font-semibold">
+      <h3 id={`${id}-title`} tabIndex={-1} className="mt-3 scroll-mt-4 text-lg font-semibold">
         {finding.title}
       </h3>
       <p className="mt-1">{finding.reason}</p>
@@ -104,7 +108,7 @@ export function FindingCard({
         ) : (
           <div className="grid gap-3">
             <Wording title="Original">{finding.quote}</Wording>
-            <p className="text-sm text-app-muted">
+            <p className="text-sm text-muted">
               {finding.couldNotCheck
                 ? "No wording is suggested, because the AI could not finish this clause."
                 : "No wording is suggested, because the right answer depends on your company."}
@@ -117,39 +121,39 @@ export function FindingCard({
         )}
       </div>
 
-      <dl className="mt-4 grid gap-3 text-[0.95rem]">
+      <dl className="mt-4 grid gap-3">
         <div>
-          <dt className="text-sm font-medium text-app-muted">Rule</dt>
+          <dt className="text-sm font-medium text-muted">Rule</dt>
           <dd>{rule ? `${rule.title}: ${rule.plain}` : "No rule covers this wording."}</dd>
         </div>
         {finding.escalateReason && (
           <div>
-            <dt className="text-sm font-medium text-app-muted">Why escalate?</dt>
+            <dt className="text-sm font-medium text-muted">Why escalate?</dt>
             <dd>{finding.escalateReason} Get senior or legal sign-off.</dd>
           </div>
         )}
       </dl>
 
       <details className="mt-3">
-        <summary className="flex min-h-11 w-fit cursor-pointer items-center font-medium text-app-blue underline-offset-4 hover:underline">
+        <summary className="flex min-h-11 w-fit cursor-pointer items-center font-medium text-coral-text underline underline-offset-4 hover:text-ink">
           Why this label?
         </summary>
         <p className="pb-2">{finding.whyLabel}</p>
         {finding.checks && finding.checks.length > 0 && (
-          <ul className="grid gap-2 pb-2 text-[0.95rem]">
+          <ul className="grid gap-2 pb-2">
             {finding.checks
               .filter(({ passed }) => passed !== null)
               .map(({ name, passed, note }) => (
                 <li key={name}>
                   <strong className="font-semibold">{passed ? "Yes" : "No"}:</strong> {name}
-                  {note && <span className="block text-app-muted">{note}</span>}
+                  {note && <span className="block text-muted">{note}</span>}
                 </li>
               ))}
           </ul>
         )}
       </details>
 
-      <div className="mt-2 border-t border-app-line pt-4">
+      <div className="mt-2 border-t border-line pt-4">
         {/* Keys stop React reusing one button as another, which would lose keyboard focus. */}
         {editing ? (
           <div key="editor">
@@ -167,7 +171,7 @@ export function FindingCard({
                 onDraft(event.target.value);
                 setProblem(null);
               }}
-              className="mt-2 block w-full rounded-lg border border-[#8a8d95] p-3 leading-relaxed"
+              className="mt-2 block w-full rounded border border-control p-3 leading-relaxed"
             />
             <p id={`${id}-problem`} role="alert" className="mt-2 text-sm font-medium text-label-red empty:hidden">
               {problem}
@@ -183,11 +187,20 @@ export function FindingCard({
           <div key="decided" className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1 basis-56">
               <WordingSource kind={decision.kind} />
-              <p className="mt-2 text-sm text-app-muted">{afterDecision[decision.kind]}</p>
+              <p role={acted ? "status" : undefined} className="mt-2">
+                {afterDecision[decision.kind]}
+              </p>
             </div>
-            <AppButton autoFocus={acted} onClick={() => decide(undefined)}>
-              <Icon name="undo" className="size-4.5" /> Undo
-            </AppButton>
+            <div className="flex flex-wrap gap-2">
+              <AppButton onClick={() => decide(undefined)}>
+                <Icon name="undo" className="size-4.5" /> Undo
+              </AppButton>
+              {acted && (
+                <AppButton variant="primary" autoFocus onClick={onNext}>
+                  {nextText}
+                </AppButton>
+              )}
+            </div>
           </div>
         ) : finding.label === "red" ? (
           <div key="red" className="flex flex-wrap gap-2">

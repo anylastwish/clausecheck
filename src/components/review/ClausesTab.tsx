@@ -33,7 +33,7 @@ export function ClausesTab({
   const narrowed = filter !== "all" || query.trim() !== "";
 
   return (
-    <section aria-label="Clauses" className="card p-4 md:p-5">
+    <section aria-label="Clauses" className="card p-4 md:p-6">
       <div role="group" aria-label="Filter by label" className="flex flex-wrap gap-2">
         {filters.map(({ id, text }) => (
           <button
@@ -43,8 +43,8 @@ export function ClausesTab({
             onClick={() => onFilter(id)}
             className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm font-medium ${
               filter === id
-                ? "border-app-blue bg-app-blue-soft text-app-blue"
-                : "border-app-line hover:border-app-blue"
+                ? "border-ink bg-ink text-white"
+                : "border-control hover:bg-page"
             }`}
           >
             {text} ({found.filter((clause) => matchesFilter(clause, id)).length})
@@ -52,14 +52,14 @@ export function ClausesTab({
         ))}
       </div>
       <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-app-muted">
+        <p role="status" className="text-sm text-muted">
           {plural(shown.length, "clause")} shown
           {query.trim() && <> for &ldquo;{query.trim()}&rdquo;</>}
         </p>
         {narrowed && <AppButton onClick={onClear}>Clear search and filter</AppButton>}
       </div>
       {shown.length > 0 ? (
-        <ul className="card-inner mt-2 px-4 md:px-5">
+        <ul className="mt-2 border-t border-line">
           {shown.map((clause) => (
             <ClauseRow key={clause.id} clause={clause} decisions={decisions} onOpen={onOpen} />
           ))}

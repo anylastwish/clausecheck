@@ -45,3 +45,8 @@
 - Reproduced the user's problem with a fake Google server, found and fixed bugs 12 and 13 on branch `fix-busy-google`. Added the backup model and the "trying again" notice.
 - 86 unit tests, lint, types and build passed. Browser tests with the fake server: sample, pasted text, own Word file, bad files, cancel, Try again, retry, saved example, Word download, 34 links on laptop and phone size. Real AI: one full review with the backup model only (50 s), one with the normal setup (44 s).
 - Merged into `main` and live. On the live site with real AI: sample review 33 s, cancel, and an invented Word file 20 s; both downloads were right. Google was not busy, so the notice and the backup model were not seen live.
+
+## 2026-12-31 (session 5): redesign, Stage 1
+- Moved the reference images to `context/images/meridian/` as the user asked (copies compared first, then the old folder and zip removed).
+- New branch `redesign`: shared style, sidebar, count ring, four Overview cards, Contract view, "Next undecided", finish summary, new start, progress, error and dialog screens. Agents, pipeline, API and Word export were not touched.
+- 90 unit tests, lint, types and build passed. Browser tests with the fake Google server passed, and nothing scrolls sideways from 320 to 1920 px. No real AI call was made.

@@ -25,10 +25,10 @@ export function Diff({
   return (
     <div className="grid grid-cols-1 gap-3">
       <Wording title={beforeTitle}>
-        <Parts parts={parts.before} as="del" className="bg-peach decoration-1" />
+        <Parts parts={parts.before} as="del" className="bg-page text-muted line-through decoration-1" />
       </Wording>
       <Wording title={afterTitle}>
-        <Parts parts={parts.after} as="ins" className="bg-aqua decoration-1 underline-offset-3" />
+        <Parts parts={parts.after} as="ins" className="bg-coral-soft decoration-coral-text decoration-1 underline-offset-3" />
       </Wording>
     </div>
   );
@@ -37,8 +37,8 @@ export function Diff({
 export function Wording({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h4 className="text-sm font-medium text-app-muted">{title}</h4>
-      <p className="mt-1 rounded-lg border border-app-line p-3 leading-relaxed wrap-anywhere">{children}</p>
+      <h4 className="text-sm font-medium text-muted">{title}</h4>
+      <p className="mt-1 rounded border border-line p-3 leading-relaxed wrap-anywhere">{children}</p>
     </div>
   );
 }

@@ -22,8 +22,8 @@ export function ChangesTab({
   if (changes.length === 0) {
     return (
       <section aria-label="Changes" className="card p-10 text-center">
-        <h2 className="text-lg font-semibold">No changes yet</h2>
-        <p className="mt-1 text-app-muted">
+        <h2 className="font-serif text-2xl font-semibold">No changes yet</h2>
+        <p className="mt-1 text-muted">
           Open a clause and accept or edit its wording. The change will be listed here.
         </p>
       </section>
@@ -36,10 +36,10 @@ export function ChangesTab({
         <article key={finding.id} data-change={finding.id} className="card p-4 md:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm text-app-muted">
+              <p className="text-sm text-muted">
                 Clause {clause.number}, {clause.title}
               </p>
-              <h2 className="text-lg font-semibold">{finding.title}</h2>
+              <h2 className="font-serif text-xl font-semibold">{finding.title}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <WordingSource kind={decisions[finding.id].kind} />

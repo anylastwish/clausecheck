@@ -37,17 +37,17 @@ export function MoreMenu({ actions }: { actions: { text: string; onClick: () => 
         aria-label="More actions"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-[#8a8d95] hover:bg-app"
+        className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-control hover:bg-page"
       >
         <Icon name="more" />
       </button>
       {open && (
-        <ul className="absolute top-full right-0 z-10 mt-2 w-64 rounded-xl border border-app-line bg-white p-1.5 shadow-lg">
+        <ul className="absolute top-full right-0 z-10 mt-2 w-64 rounded-md border border-line bg-white p-1.5 shadow-lg">
           {actions.map((action) => (
             <li key={action.text}>
               <button
                 type="button"
-                className="min-h-11 w-full cursor-pointer rounded-lg px-3 text-left font-medium hover:bg-app-blue-soft"
+                className="min-h-11 w-full cursor-pointer rounded-lg px-3 text-left font-medium hover:bg-page"
                 onClick={() => {
                   // Focus first, so a dialog opened by the action can give focus back here.
                   button.current?.focus();
