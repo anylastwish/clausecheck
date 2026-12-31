@@ -66,3 +66,11 @@ export function openText(findings: Finding[], decisions: Decisions): string {
   const open = findings.filter(({ id }) => !decisions[id]).length;
   return open === 0 ? "all decided" : `${plural(open, "finding")} still open`;
 }
+
+export const allDecided = (findings: Finding[], decisions: Decisions): boolean => findings.every(({ id }) => decisions[id]);
+
+/** The title to show for a group of findings, most serious first, and how many more there are. */
+export function leadingTitle(findings: Finding[]): { title: string; more: number } | null {
+  const first = findings.find(({ label }) => label === "red") ?? findings[0];
+  return first ? { title: first.title, more: findings.length - 1 } : null;
+}

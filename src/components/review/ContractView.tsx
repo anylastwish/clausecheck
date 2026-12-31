@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DecisionTag } from "@/components/ui/DecisionTag";
-import { EscalateTag } from "@/components/ui/EscalateTag";
-import { StatusLabel } from "@/components/ui/StatusLabel";
 import { contractClause, type ContractPart } from "@/lib/contractView";
 import type { Decisions } from "@/lib/decisions";
-import { shortDecision } from "@/lib/decisionView";
-import type { Clause, Finding, ReviewResult } from "@/lib/reviewTypes";
+import { allDecided } from "@/lib/decisionView";
+import type { Clause, ReviewResult } from "@/lib/reviewTypes";
+import { ClauseLabels } from "./ClauseRow";
 
 type OpenFinding = (clauseId: string, findingId: string) => void;
 
@@ -36,9 +34,9 @@ export function ContractView({
   }, [openClause]);
 
   return (
-    <article ref={document} aria-label="Contract text" className="card px-4 py-6 md:px-8 md:py-8">
-      <h2 className="font-serif text-3xl text-balance">{result.contractName}</h2>
-      {result.preamble && <p className="mt-4 max-w-[70ch] leading-relaxed whitespace-pre-line">{result.preamble}</p>}
+    <article ref={document} aria-label="Contract text" className="card relative h-full overflow-y-auto px-4 py-5 md:px-7">
+      <h2 className="font-serif text-2xl text-balance">{result.contractName}</h2>
+      {result.preamble && <p className="mt-2 max-w-[70ch] leading-relaxed whitespace-pre-line">{result.preamble}</p>}
       {result.clauses.map((clause) => (
         <ClauseText key={clause.id} clause={clause} decisions={decisions} isOpen={clause.id === openClause} onOpen={onOpen} />
       ))}
@@ -57,18 +55,22 @@ function ClauseText({ clause, decisions, isOpen, onOpen }: { clause: Clause; dec
       <h3 id={`text-${clause.id}`} className="font-serif text-xl">
         {clause.number}. {clause.title}
       </h3>
-      {clause.findings.length === 0 && (
-        <div className="mt-2">
-          <StatusLabel status="green" />
-        </div>
-      )}
+      <div data-clause-labels className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <ClauseLabels clause={clause} decisions={decisions} />
+      </div>
       {unplaced.length > 0 && (
         <div data-unplaced className="mt-3 rounded border border-line p-3">
           <p className="text-sm text-muted">The exact place of this wording is not certain, so it is not highlighted:</p>
           {unplaced.map((finding) => (
-            <p key={finding.id} className="mt-2">
-              <Chip clauseId={clause.id} finding={finding} decisions={decisions} onOpen={onOpen} /> {finding.title}
-            </p>
+            <button
+              key={finding.id}
+              type="button"
+              data-highlight={finding.id}
+              onClick={() => onOpen(clause.id, finding.id)}
+              className="mt-1 flex min-h-9 cursor-pointer items-center rounded text-left font-medium text-coral-text underline underline-offset-4 hover:text-ink"
+            >
+              {finding.title}
+            </button>
           ))}
         </div>
       )}
@@ -99,17 +101,24 @@ function Flagged({
   const [showOriginal, setShowOriginal] = useState(false);
   const { findings, changed } = part;
   const worst = findings.find(({ label }) => label === "red") ?? findings[0];
-  const isDecided = findings.every(({ id }) => decisions[id]);
+  const isDecided = allDecided(findings, decisions);
+  const open = () => onOpen(clauseId, worst.id);
   const showNew = changed && !showOriginal;
   return (
     <>
-      {findings.map((finding) => (
-        <span key={finding.id}>
-          <Chip clauseId={clauseId} finding={finding} decisions={decisions} onOpen={onOpen} />{" "}
-        </span>
-      ))}
-      {/* A click on the text is an extra for the mouse. The label before it is the real button. */}
-      <span data-passage={worst.id} onClick={() => onOpen(clauseId, worst.id)} className="cursor-pointer">
+      {/* Not a real button element: that would keep a long quote from breaking across lines like text. */}
+      <span
+        role="button"
+        tabIndex={0}
+        data-highlight={worst.id}
+        onClick={open}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          open();
+        }}
+        className="cursor-pointer rounded-xs hover:brightness-95"
+      >
         {showNew ? (
           changed.map((piece, index) =>
             piece.added ? (
@@ -125,6 +134,7 @@ function Flagged({
             {part.original}
           </mark>
         )}
+        <span className="sr-only"> (Finding: {findings.map(({ title }) => title).join("; ")}. Open it.)</span>
       </span>
       {changed && (
         <>
@@ -144,22 +154,5 @@ function Flagged({
         </span>
       )}
     </>
-  );
-}
-
-function Chip({ clauseId, finding, decisions, onOpen }: { clauseId: string; finding: Finding; decisions: Decisions; onOpen: OpenFinding }) {
-  const decision = decisions[finding.id];
-  return (
-    <button
-      type="button"
-      data-highlight={finding.id}
-      onClick={() => onOpen(clauseId, finding.id)}
-      className="inline-flex min-h-8 cursor-pointer flex-wrap items-center gap-1 rounded align-middle leading-tight hover:brightness-95"
-    >
-      {decision && <DecisionTag text={shortDecision[decision.kind]} />}
-      <StatusLabel status={finding.label} quiet={Boolean(decision)} />
-      {finding.escalateReason && <EscalateTag />}
-      <span className="sr-only">: {finding.title}. Open this finding.</span>
-    </button>
   );
 }

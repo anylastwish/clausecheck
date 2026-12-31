@@ -1,49 +1,45 @@
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { SiteHeader } from "@/components/ui/SiteHeader";
-import saved from "@/data/savedSample.json";
 import { appConfig } from "@/lib/config";
 import { ProductPreview } from "./ProductPreview";
 
+/** The product on a screen, with the name fading behind it. The few words stand above both. */
 export function Hero() {
   return (
-    <div className="on-dark hero-glow relative overflow-hidden text-white">
-      <p
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[4.5rem] text-center font-serif text-[17vw] leading-none tracking-tight whitespace-nowrap text-coral/12 select-none"
-      >
-        {appConfig.name}
-      </p>
-      <div className="relative">
-        <SiteHeader />
-        <section aria-labelledby="hero-title" className="container-page fade-in-first pt-8 xl:pt-12">
-          <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <h1 id="hero-title" className="text-5xl leading-[1.08] tracking-tight text-balance xl:text-6xl">
+    <div className="on-dark hero-glow overflow-hidden text-white">
+      <SiteHeader />
+      <section aria-labelledby="hero-title" className="container-page">
+        <div data-hero-text className="fade-in-first flex flex-wrap items-center justify-between gap-x-12 gap-y-4 pt-2">
+          <div>
+            <h1 id="hero-title" className="text-xl font-medium">
               Review vendor contracts with clarity and confidence
             </h1>
-            <div>
-              <p className="text-lg leading-relaxed text-white/85">
-                {appConfig.name} is an AI agent that checks vendor contracts against the Zycus playbook, suggests
-                fixes for risky clauses, and leaves the final decision to you.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <ButtonLink href="/review">Review a contract</ButtonLink>
-                <ButtonLink href="/review?sample=1" variant="outline">
-                  Try a sample contract
-                </ButtonLink>
-              </div>
-            </div>
+            <p className="mt-1 text-white/80">AI checks each clause against the Zycus playbook. You make the final decision.</p>
           </div>
-          <figure className="mt-10">
-            <figcaption className="mb-3 flex items-center gap-3">
-              <span className="rounded border border-white/60 px-3 py-0.5 font-medium">Saved example</span>
-              <span>The review page with an earlier real result for the sample contract, {saved.recordedOn}</span>
-            </figcaption>
-            <div className="h-[30rem] overflow-hidden rounded-t-lg border-x-10 border-t-10 border-black xl:h-[36rem]">
-              <ProductPreview />
-            </div>
-          </figure>
-        </section>
-      </div>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/review">Review a contract</ButtonLink>
+            <ButtonLink href="/review?sample=1" variant="outline">
+              Try a sample contract
+            </ButtonLink>
+          </div>
+        </div>
+        {/* Sized from the container width, so the name always fits on one line. */}
+        <div className="@container mt-6">
+          <p
+            data-hero-name
+            aria-hidden="true"
+            className="hero-name pointer-events-none text-center font-serif text-[16.6cqw] leading-none tracking-tight whitespace-nowrap select-none"
+          >
+            {appConfig.name}
+          </p>
+        </div>
+        <figure className="relative mx-auto -mt-[7.5%] max-w-[72rem] rounded-t-xl bg-black px-2.5">
+          <figcaption className="py-1.5 text-center text-sm text-white/80">Saved example</figcaption>
+          <div className="h-[31rem] overflow-hidden rounded-t xl:h-[37rem]">
+            <ProductPreview />
+          </div>
+        </figure>
+      </section>
     </div>
   );
 }

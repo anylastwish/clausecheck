@@ -1,7 +1,7 @@
 import { StatusIcon, statusLabels, type Status } from "@/components/ui/StatusLabel";
 import { playbookRules } from "@/data/playbook";
 import { allItems, clauseLabel, plural, type Decisions, type LabelFilter } from "@/lib/decisions";
-import { governingLawText, openText } from "@/lib/decisionView";
+import { allDecided, governingLawText, leadingTitle, openText } from "@/lib/decisionView";
 import type { ContractDetails, Finding, ReviewResult } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
 import { Card } from "./Card";
@@ -53,8 +53,6 @@ export function OverviewTab({
   const decided = findings.filter(({ id }) => decisions[id]).length;
   const left = findings.length - decided;
   const forLegal = findings.filter(({ id }) => decisions[id]?.kind === "legal").length;
-
-  const allDecided = (status: Status) => findings.every(({ id, label }) => label !== status || decisions[id]);
 
   const topics: { name: string; findings: Finding[] }[] = [
     ...playbookRules.map(({ id, title }) => ({
@@ -122,12 +120,7 @@ export function OverviewTab({
         <ProgressSteps left={left} forLegal={forLegal} unchecked={unchecked} isSaved={isSaved} />
       </Card>
 
-      <Card
-        id="risk-title"
-        number="02"
-        title="Risk by topic"
-        text="Striped blocks are undecided findings. Solid blocks are decided."
-      >
+      <Card id="risk-title" number="02" title="Risk by topic">
         <div className="mt-3 grid gap-x-10 gap-y-5 @3xl:grid-cols-[minmax(0,1fr)_13rem]">
           <ul>
             {topics.map((topic) => (
@@ -150,7 +143,7 @@ export function OverviewTab({
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`flex gap-1.5 text-sm leading-tight ${status !== "green" && count > 0 && allDecided(status) ? "text-muted" : `font-semibold ${labelColour[status]}`}`}
+                  className={`flex gap-1.5 text-sm leading-tight ${status !== "green" && count > 0 && allDecided(findings.filter(({ label }) => label === status), decisions) ? "text-muted" : `font-semibold ${labelColour[status]}`}`}
                 >
                   <StatusIcon status={status} />
                   {statusLabels[status].text}
@@ -233,23 +226,22 @@ export function OverviewTab({
 function TopicRow({ name, findings, decisions }: { name: string; findings: Finding[]; decisions: Decisions }) {
   const decided = findings.filter(({ id }) => decisions[id]).length;
   const worst = findings.some(({ label }) => label === "red") ? "red" : "yellow";
+  const lead = leadingTitle(findings);
   const mostSerious = findings.filter(({ label }) => label === worst);
   return (
     <li
       data-topic={name}
-      className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line py-1.5 @md:grid-cols-[10rem_1fr_auto]"
+      className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line py-1.5 @md:grid-cols-[9.5rem_minmax(12rem,1fr)_auto]"
     >
       <span>{name}</span>
-      <span aria-hidden="true" className="order-last col-span-2 flex flex-wrap gap-1 @md:order-none @md:col-span-1">
-        {findings.map(({ id }) => (
-          <span
-            key={id}
-            className={`h-3 w-7 rounded-xs border border-ink transition-colors duration-250 ${decisions[id] ? "bg-ink" : "stripes text-ink"}`}
-          />
-        ))}
-      </span>
+      {lead && (
+        <span data-topic-title className="order-last col-span-2 text-muted @md:order-none @md:col-span-1">
+          {lead.title}
+          {lead.more > 0 && <span className="whitespace-nowrap"> +{lead.more} more</span>}
+        </span>
+      )}
       {findings.length === 0 ? (
-        <span className="text-sm text-muted">No finding</span>
+        <span className="text-sm text-muted @md:col-start-3">No finding</span>
       ) : (
         <span className="flex flex-wrap justify-end">
           <span className="sr-only">

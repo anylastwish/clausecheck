@@ -54,7 +54,7 @@ export function PlaybookExplorer() {
           <RuleExample key={rule.id} rule={rule} />
         </div>
       </div>
-      <p className="mt-6 text-sm text-muted">{appConfig.name} does not tell you when a clause is missing.</p>
+      <p className="mt-6 text-sm text-muted">Good to know: {appConfig.name} checks the clauses in your contract. It cannot tell you if one is missing.</p>
     </>
   );
 }

@@ -1,10 +1,14 @@
-/** Separate from the three labels: this item needs senior or legal sign-off. */
-export function EscalateTag() {
+/** Separate from the three labels: this item needs senior or legal sign-off.
+    `quiet`: everything in the clause is decided, so it no longer asks for attention. */
+export function EscalateTag({ quiet = false }: { quiet?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-charcoal px-2.5 py-1 text-sm font-semibold text-white">
+    <span
+      data-escalate={quiet ? "quiet" : "open"}
+      className={`inline-flex items-center py-1 text-sm whitespace-nowrap ${quiet ? "gap-1 text-muted" : "gap-1.5 rounded bg-charcoal px-2.5 font-semibold text-white"}`}
+    >
       <svg
         viewBox="0 0 20 20"
-        className="size-4.5 shrink-0"
+        className={`shrink-0 ${quiet ? "size-4" : "size-4.5"}`}
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
@@ -14,7 +18,7 @@ export function EscalateTag() {
       >
         <path d="M10 16.5v-12M5 9l5-5 5 5" />
       </svg>
-      Escalate
+      {quiet && "AI: "}Escalate
     </span>
   );
 }

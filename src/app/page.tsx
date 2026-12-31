@@ -30,7 +30,7 @@ export default function HomePage() {
         </StorySection>
         <StorySection dark tabRight id="how-it-works" label="The solution" title="AI does the first check. You make the final call.">
           <HowItWorks />
-          <div className="mt-16 text-center">
+          <div className="mt-10 text-center">
             <ButtonLink href="/review">Review a contract</ButtonLink>
           </div>
         </StorySection>

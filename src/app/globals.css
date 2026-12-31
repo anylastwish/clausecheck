@@ -136,11 +136,6 @@ body {
     clip-path: polygon(0 0, 100% 0.8rem, 100% calc(100% - 0.8rem), 0 100%);
   }
 
-  /* Thin upright stripes in the text colour. */
-  .stripes {
-    background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px);
-  }
-
   /* Lines that join the items of a list. */
   .tree > * {
     position: relative;
@@ -212,6 +207,13 @@ body {
     background: radial-gradient(110% 95% at 88% 100%, var(--coral) 0%, #b0603f 28%, #4a291d 58%, var(--ink) 88%);
   }
 
+  /* The large name behind the desktop: it fades out towards the bottom. */
+  .hero-name {
+    color: transparent;
+    background: linear-gradient(to bottom, rgb(255 154 110 / 0.6), rgb(255 154 110 / 0.06) 85%);
+    background-clip: text;
+  }
+
   .findings-head {
     background: linear-gradient(115deg, #ffffff 15%, var(--coral-soft) 60%, #ffc4a8);
   }
@@ -227,6 +229,12 @@ body {
   from {
     opacity: 0;
     translate: 0 0.5rem;
+  }
+}
+
+@keyframes name-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -253,6 +261,11 @@ body {
 
   .fade-in-first {
     animation: fade-in 400ms ease-out;
+  }
+
+  /* Decoration only, once. No text or button waits for it. */
+  .hero-name {
+    animation: name-in 1800ms ease-out;
   }
 }
 

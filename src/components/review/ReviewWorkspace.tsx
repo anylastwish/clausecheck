@@ -97,6 +97,7 @@ export function ReviewWorkspace({
   const unsaved = Object.values(drafts).filter((draft) => draft !== undefined).length;
   const changes = items.filter(({ finding }) => newWording(finding, decisions[finding.id])).length;
   const state = reviewState(result, decisions);
+  const isFinished = items.length > 0 && undecided.length === 0;
   const hasWork = decided + unsaved > 0;
   const readsContract = tab === "Clauses" && view === "Contract";
   const sideBySide = readsContract && isWide;
@@ -269,7 +270,9 @@ export function ReviewWorkspace({
         goTo={goTo}
       />
 
-      <main id="main" className="mx-auto grid w-full max-w-[96rem] grid-cols-1 content-start gap-4 px-3 pt-4 pb-14 md:px-6 lg:pl-8">
+      <main id="main" className={`mx-auto w-full max-w-[96rem] px-3 pt-4 md:px-6 lg:pl-8 ${
+          sideBySide ? "flex h-dvh flex-col gap-3 pb-3" : "grid grid-cols-1 content-start gap-4 pb-14"
+        }`}>
         <label className="card flex min-h-12 items-center gap-3 border border-control px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)">
           <Icon name="search" className="size-5 text-muted" />
           <span className="sr-only">Search clauses</span>
@@ -319,7 +322,7 @@ export function ReviewWorkspace({
           />
         )}
 
-        <ContractHeader result={result} state={state}>
+        <ContractHeader result={result} state={state} compact={tab === "Clauses"}>
           <div className="flex flex-wrap items-center gap-3">
             <p data-left role="status" className="w-full font-medium sm:mr-2 sm:w-auto">
               {undecided.length > 0 ? `${plural(undecided.length, "item")} left to decide` : "Nothing left to decide"}
@@ -349,7 +352,7 @@ export function ReviewWorkspace({
           </div>
         </ContractHeader>
 
-        {items.length > 0 && undecided.length === 0 && (
+        {isFinished && tab !== "Clauses" && (
           <FinishSummary result={result} decisions={decisions} titleRef={finishTitle} />
         )}
 
@@ -359,7 +362,7 @@ export function ReviewWorkspace({
           role="tabpanel"
           tabIndex={-1}
           aria-labelledby={`tab-${tab}`}
-          className="grid scroll-mt-4 grid-cols-1 gap-4 outline-none"
+          className={`scroll-mt-4 outline-none ${sideBySide ? "flex min-h-96 flex-1 flex-col gap-3" : "grid grid-cols-1 gap-4"}`}
         >
           {tab === "Overview" && (
             <OverviewTab
@@ -373,22 +376,25 @@ export function ReviewWorkspace({
             />
           )}
           {tab === "Clauses" && (
-            <ViewSwitch
-              view={view}
-              onView={(next) => {
-                close();
-                setView(next);
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <ViewSwitch
+                view={view}
+                onView={(next) => {
+                  close();
+                  setView(next);
+                }}
+              />
+              {isFinished && <FinishSummary compact result={result} decisions={decisions} titleRef={finishTitle} />}
+            </div>
           )}
           {readsContract && (
-            <div className={sideBySide ? "grid grid-cols-[minmax(0,1fr)_27rem] items-start gap-4" : ""}>
+            <div className={sideBySide ? "grid min-h-0 flex-1 grid-cols-[minmax(0,46rem)_minmax(30rem,1fr)] grid-rows-1 gap-4" : ""}>
               <ContractView result={result} decisions={decisions} openClause={shownClause?.id ?? null} onOpen={open} />
               {sideBySide && findingProps && (
                 <section
                   aria-labelledby="clause-title"
                   data-side
-                  className="card sticky top-4 h-[calc(100dvh-2rem)] overflow-hidden"
+                  className="card relative h-full min-h-0 overflow-hidden"
                 >
                   <ClauseFindings {...findingProps} onNext={openNext} />
                 </section>

@@ -66,3 +66,8 @@
 | Governing law shows "Not checked, see clause N" when that clause could not be checked | "No place named" would claim something nobody checked |
 | The landing preview is made of the real parts, but switched off (`inert`) | It never goes out of date, and it is a picture, not controls |
 | Slider at 30 days or more shows no suggested wording | Nothing is wrong, so there is nothing to fix |
+| Hero: the desktop picture, the large name fading behind it, one small headline and one sentence | User's decision. The name never sits behind text or buttons |
+| Contract view on a wide screen fills the window; contract and fix panel scroll on their own | Both stay in view at 1366x768, with the decision buttons always visible |
+| Beside the contract the suggested wording comes before the original | The original is already highlighted on the left |
+| Labels stand under the clause heading, not in the sentences. The highlight itself is the button | User's rule. After decisions in clause 2 or 5 the row can need two lines at 1366 px |
+| "AI: Escalate" in grey once the whole clause is decided | User's rule |

@@ -46,6 +46,8 @@ export function FindingCard({
   onDecide,
   onDraft,
   nextText,
+  clauseDecided,
+  isBeside = false,
   onNext,
 }: {
   finding: Finding;
@@ -55,6 +57,10 @@ export function FindingCard({
   onDecide: (decision: Decision | undefined) => void;
   onDraft: (text: string | undefined) => void;
   nextText: string;
+  /** Every finding of this clause is decided. */
+  clauseDecided: boolean;
+  /** Stands beside the contract: less frame, and the buttons stay in view. */
+  isBeside?: boolean;
   onNext: () => void;
 }) {
   const id = useId();
@@ -86,21 +92,22 @@ export function FindingCard({
   }
 
   return (
-    <article aria-labelledby={`${id}-title`} data-finding={finding.id} className="card-inner p-4 md:p-5">
+    <article aria-labelledby={`${id}-title`} data-finding={finding.id} className={isBeside ? "border-b border-line px-6 pt-3 last:border-0" : "card-inner p-4 md:p-5"}>
       <div className="flex flex-wrap items-center gap-2">
         <LabelsWithDecisions findings={[finding]} decisions={decision ? { [finding.id]: decision } : {}} />
-        {finding.escalateReason && <EscalateTag />}
+        {finding.escalateReason && <EscalateTag quiet={clauseDecided} />}
       </div>
-      <h3 id={`${id}-title`} tabIndex={-1} className="mt-3 scroll-mt-4 text-lg font-semibold">
+      <h3 id={`${id}-title`} tabIndex={-1} className={`${isBeside ? "mt-1.5" : "mt-3"} scroll-mt-14 text-lg font-semibold`}>
         {finding.title}
       </h3>
       <p className="mt-1">{finding.reason}</p>
 
-      <div className="mt-4">
+      <div className={isBeside ? "mt-2" : "mt-4"}>
         {wording ? (
-          <Diff before={finding.quote} after={wording} afterTitle="New wording" />
+          <Diff newFirst={isBeside} before={finding.quote} after={wording} afterTitle="New wording" />
         ) : finding.suggestion ? (
           <Diff
+            newFirst={isBeside}
             before={finding.quote}
             after={finding.suggestion}
             afterTitle={finding.suggestionNote ? "Draft wording" : "Suggested"}
@@ -153,7 +160,7 @@ export function FindingCard({
         )}
       </details>
 
-      <div className="mt-2 border-t border-line pt-4">
+      <div className={`mt-2 border-t border-line ${isBeside ? "py-2.5" : "pt-4"} ${isBeside && !editing ? "sticky bottom-0 bg-white" : ""}`}>
         {/* Keys stop React reusing one button as another, which would lose keyboard focus. */}
         {editing ? (
           <div key="editor">

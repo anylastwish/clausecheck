@@ -15,21 +15,28 @@ export function Diff({
   after,
   beforeTitle = "Original",
   afterTitle,
+  newFirst = false,
 }: {
   before: string;
   after: string;
   beforeTitle?: string;
   afterTitle: string;
+  /** Beside the contract the original is already in view, so the new wording comes first. */
+  newFirst?: boolean;
 }) {
   const parts = diffWords(before, after);
+  const old = (
+    <Wording title={beforeTitle}>
+      <Parts parts={parts.before} as="del" className="bg-page text-muted line-through decoration-1" />
+    </Wording>
+  );
   return (
     <div className="grid grid-cols-1 gap-3">
-      <Wording title={beforeTitle}>
-        <Parts parts={parts.before} as="del" className="bg-page text-muted line-through decoration-1" />
-      </Wording>
+      {!newFirst && old}
       <Wording title={afterTitle}>
         <Parts parts={parts.after} as="ins" className="bg-coral-soft decoration-coral-text decoration-1 underline-offset-3" />
       </Wording>
+      {newFirst && old}
     </div>
   );
 }

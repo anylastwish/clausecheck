@@ -8,7 +8,7 @@ The landing page (`/`) and the review page (`/review`) are finished. The review 
 - `src/lib/docx.ts`: reads and edits Word files. `lib/textEdits.ts`: word-by-word changes, so two fixes in one clause fit together; changes to the same words are refused. `lib/exportContract.ts`: makes the Word file in the browser, reads it back and compares before giving it out.
 - `src/data/savedSample.json`: one real earlier run, offered only for the sample. Made with `scripts/save-sample.mjs`.
 - `src/lib/ai.ts`: the only file that talks to Google Gemini. Spaces requests, retries, switches to the backup model, and turns errors into clear messages.
-- `npm test`: 98 tests, no key needed. `npm run ai:check`: one small real call.
+- `npm test`: 100 tests, no key needed. `npm run ai:check`: one small real call.
 - `src/lib/contractView.ts`: cuts a clause into plain text and highlighted quotes, with the new wording in place.
 - `src/lib/decisionView.ts`: words for a decision next to its label, the state badge ("In review", "2 waiting for legal", "Ready") and the governing law line.
 - Landing page: `src/app/page.tsx` with four sections in `src/components/landing/`. The hero preview is made of the real review page parts with the saved example. `src/lib/noticeDemo.ts` is the day slider: it only compares numbers.

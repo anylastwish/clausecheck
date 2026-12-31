@@ -1,6 +1,6 @@
 # Status
 
-**Now: redesign, on the branch `redesign` (not pushed, not live).** Stage 1 (style and review page) and Stage 2 (five review page fixes, new landing page) are done and wait for the user's "go". Next: Stage 3 (final check, one real review, push the branch for a preview). Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested. Merge into `main` only after a clear yes.
+**Now: redesign, on the branch `redesign` (not pushed, not live).** Stage 1 (style and review page) and Stage 2 (five review page fixes, new landing page) are done, with the user's last changes. Stage 3 (final check) is running: see the last entry in `SESSION_LOG.md`. Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested. Merge into `main` only after a clear yes.
 
 **Live site:** the full product is live at https://clausecheck-drab.vercel.app since 2026-12-31. All phases are finished.
 

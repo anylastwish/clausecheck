@@ -7,10 +7,13 @@ export function FinishSummary({
   result,
   decisions,
   titleRef,
+  compact = false,
 }: {
   result: ReviewResult;
   decisions: Decisions;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** One line, for the Clauses section. */
+  compact?: boolean;
 }) {
   const kinds = allItems(result).map(({ finding }) => decisions[finding.id]?.kind);
   const count = (...wanted: Decision["kind"][]) => kinds.filter((kind) => kind && wanted.includes(kind)).length;
@@ -21,6 +24,18 @@ export function FinishSummary({
     { name: "Original kept", value: count("rejected", "kept") },
     { name: "Waiting for legal", value: legal },
   ];
+  if (compact)
+    return (
+      <section data-finish aria-labelledby="finish-title" className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
+        <h2 id="finish-title" ref={titleRef} tabIndex={-1} className="font-semibold outline-none">
+          Everything is decided
+        </h2>
+        <p className="text-sm text-muted">
+          {numbers.map(({ name, value }) => `${name} ${value}`).join(", ")}
+          {legal > 0 && " (not approved)"}
+        </p>
+      </section>
+    );
   return (
     <section data-finish aria-labelledby="finish-title" className="on-dark rounded-md bg-charcoal p-4 text-white md:p-6">
       <h2 id="finish-title" ref={titleRef} tabIndex={-1} className="font-serif text-2xl outline-none">

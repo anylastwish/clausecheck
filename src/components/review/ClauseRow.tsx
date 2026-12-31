@@ -2,7 +2,7 @@ import { DecisionTag } from "@/components/ui/DecisionTag";
 import { EscalateTag } from "@/components/ui/EscalateTag";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import type { Decisions } from "@/lib/decisions";
-import { labelStates } from "@/lib/decisionView";
+import { allDecided, labelStates } from "@/lib/decisionView";
 import type { Clause, Finding } from "@/lib/reviewTypes";
 
 /** The AI's labels, most serious first, each with the decision beside it. */
@@ -22,7 +22,7 @@ export function ClauseLabels({ clause, decisions }: { clause: Clause; decisions:
     <>
       <LabelsWithDecisions findings={clause.findings} decisions={decisions} />
       {clause.findings.length === 0 && <StatusLabel status="green" />}
-      {clause.findings.some((finding) => finding.escalateReason) && <EscalateTag />}
+      {clause.findings.some((finding) => finding.escalateReason) && <EscalateTag quiet={allDecided(clause.findings, decisions)} />}
     </>
   );
 }

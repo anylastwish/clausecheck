@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import saved from "../src/data/savedSample.json" with { type: "json" };
-import { governingLawText, labelStates, openText, reviewState } from "../src/lib/decisionView.ts";
+import { allDecided, governingLawText, leadingTitle, labelStates, openText, reviewState } from "../src/lib/decisionView.ts";
 
 const review = saved.result;
 const all = review.clauses.flatMap(({ findings }) => findings);
@@ -41,4 +41,15 @@ test("governing law: a named place, no place named, not checked, no clause", () 
   assert.equal(governingLawText(plain("Law", "This contract is governed by the laws of the place we choose.")).text, "No place named, see clause 9");
   assert.equal(governingLawText(plain("Tax", "Each party pays tax in its own jurisdiction.")).text, "Not found");
   assert.equal(governingLawText(plain("Governing Law", "x", [{ id: "u", label: "yellow", ruleId: null, couldNotCheck: true }])).text, "Not checked, see clause 9");
+});
+
+test("risk by topic: the most serious title first, then how many more", () => {
+  assert.equal(leadingTitle([]), null);
+  assert.deepEqual(leadingTitle([clause2[1], clause2[0]]), { title: "Short payment terms", more: 1 });
+  assert.deepEqual(leadingTitle(all.filter(({ ruleId }) => !ruleId)), { title: "High late payment interest rate", more: 2 });
+});
+
+test("Escalate stays strong while anything in the clause is undecided", () => {
+  assert.equal(allDecided(clause2, { "c2-1": { kind: "accepted" } }), false);
+  assert.equal(allDecided(clause2, decideAll("kept")), true);
 });
