@@ -1,6 +1,6 @@
 # Status
 
-**Now: redesign, on the branch `redesign` (not pushed, not live).** Stage 1 (style and review page) and Stage 2 (five review page fixes, new landing page) are done, with the user's last changes. Stage 3 (final check) is running: see the last entry in `SESSION_LOG.md`. Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested. Merge into `main` only after a clear yes.
+**Now: redesign, on the branch `redesign` (pushed as a preview, not live).** Stage 1 (style and review page) and Stage 2 (five review page fixes, new landing page) are done, with the user's last changes. Stage 3 (final check) is done too. Preview: https://clausecheck-git-redesign-anylastwishs-projects.vercel.app (needs the user's Vercel login). Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested. Merge into `main` only after a clear yes.
 
 **Live site:** the full product is live at https://clausecheck-drab.vercel.app since 2026-12-31. All phases are finished.
 
@@ -22,6 +22,7 @@ The GitHub repo is public and stays public (user's decision, 2026-12-31), so eve
 **Slide deck required by the brief:** already made by the user, outside this folder.
 
 **Known limits**
+- If two findings cover the same sentence and the user rewrites the whole sentence for one, the other can still say "Original kept" although its words are gone (seen in clause 5 on 2026-12-31). The Word file has the user's wording.
 - Google is often busy (503 in 28 of 33 recorded runs on 2026-12-30). The backup model takes over; if both are busy the user sees the reason after about 45 s. A normal sample review takes about 45 s.
 - The Reviewer does not find every extra risk each time: the 2% late interest in clause 2 was missing in 2 of 3 real sample runs on 2026-12-31 (once with the backup model, once live, most likely with the main model). No rule covers interest, and clause 2 was red anyway.
 - Google switches the backup model `gemini-3.1-flash-lite` off on 2027-05-07. Replace it before then (`defaultBackupModel` in `src/lib/ai.ts`).

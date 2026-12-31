@@ -55,3 +55,8 @@
 - Five review page fixes, committed separately (`4ec581b`): decisions beside quieter labels, an honest "Ready", clear next step, compact progress line, governing law with the clause number.
 - New landing page: hero with a preview, the problem, the seven rules with a day slider, how it works, footer. The old landing parts and colours are removed.
 - 98 unit tests, lint, types and build passed. Browser tests with the fake Google server passed at 1366x768 and 1920x1080. No real AI call was made.
+
+## 2026-12-31 (session 5, continued): last changes and Stage 3
+- User's last changes: simpler hero, one-line header in Clauses, contract and fix panel both in view, labels under the headings, finding titles in Risk by topic, quiet "AI: Escalate", smaller gaps.
+- 100 unit tests, lint, types and build passed. All browser tests with the fake Google server passed at 1366x768 and 1920x1080.
+- Pushed `redesign` only. The Vercel preview was built, but it asks for a Vercel login, so it was not opened. The real sample review ran on this computer instead: 54 s, all clauses checked; accept, edit, reject, legal and the Word download were right, and the file opened in Microsoft Word. 1 real review used.
