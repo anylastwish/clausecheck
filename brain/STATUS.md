@@ -1,6 +1,6 @@
 # Status
 
-**Now: redesign, on the branch `redesign` (pushed as a preview, not live).** Stage 1 (style and review page) and Stage 2 (five review page fixes, new landing page) are done, with the user's last changes. Stage 3 (final check) is done too, and so is the later hero, nav bar and colour update. Preview: https://clausecheck-git-redesign-anylastwishs-projects.vercel.app (needs the user's Vercel login). Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested. Merge into `main` only after a clear yes.
+**The redesign is live since 2026-12-31** (commit `aaf12a0`, branch `redesign` merged into `main`). All redesign stages are done. Design and tests are for laptop and desktop only (1366x768 and 1920x1080); the old phone code stays, untested.
 
 **Live site:** the full product is live at https://clausecheck-drab.vercel.app since 2026-12-31. All phases are finished.
 
@@ -13,7 +13,7 @@
 | 5. Test and fix | Done. Browser tests with real AI on this computer and on the live site, phone widths 320 and 375 px |
 | 6. Deploy | Done. `connect-engine` was merged into `main`; every push to `main` goes live by itself |
 
-**To go back if the live site breaks:** in Vercel, open Deployments, pick the last good one and choose "Instant Rollback". No code changes. The version before the live review is commit `c4c3c18`.
+**To go back if the live site breaks:** in Vercel, open Deployments, pick the last good one and choose "Instant Rollback". No code changes. The version before the redesign is commit `86bae16`; the version before the live review is `c4c3c18`.
 
 **Not tested on the live site:** a busy Google, the 240 s limit, visitor limits and pasted text (tested on this computer, the 240 s limit only in a unit test), and a real phone.
 
@@ -22,6 +22,8 @@ The GitHub repo is public and stays public (user's decision, 2026-12-31), so eve
 **Slide deck required by the brief:** already made by the user, outside this folder.
 
 **Known limits**
+- Small known issue: at 1366x768, clauses 7 and 8 in the sidebar can be hidden after deciding, because the decided lines take more space. The list scrolls. Not fixed on purpose for now.
+- Many quick visits from one address make Vercel show a "Security Checkpoint" (error 403) for the home page. It happened to our own automated tests on 2026-12-31. It is Vercel's protection, not our code, so a rollback does not help. Test the live site gently.
 - If two findings cover the same sentence and the user rewrites the whole sentence for one, the other can still say "Original kept" although its words are gone (seen in clause 5 on 2026-12-31). The Word file has the user's wording.
 - Google is often busy (503 in 28 of 33 recorded runs on 2026-12-30). The backup model takes over; if both are busy the user sees the reason after about 45 s. A normal sample review takes about 45 s.
 - The Reviewer does not find every extra risk each time: the 2% late interest in clause 2 was missing in 2 of 3 real sample runs on 2026-12-31 (once with the backup model, once live, most likely with the main model). No rule covers interest, and clause 2 was red anyway.

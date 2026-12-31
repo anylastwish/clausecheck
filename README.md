@@ -12,7 +12,7 @@ ClauseCheck is an AI contract redlining assistant with human review. It compares
 
 | Part | State |
 |---|---|
-| Landing page | Works |
+| Landing page | Works. Tells the story with the sample contract, with a playbook you can try |
 | Review page (`/review`) | Works with live AI for the sample contract, a `.docx` file or pasted text. Findings can be read as a list or beside the contract text. Designed for laptop and desktop |
 | Decisions | Accept, edit, reject, keep, mark for legal, undo |
 | Word download | Works. Accepted and edited wording goes in, everything else keeps the original wording |

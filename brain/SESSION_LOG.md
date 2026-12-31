@@ -65,3 +65,8 @@
 - New shared colours, one-line nav bar with the two buttons, hero with only the large name and the picture, new section "What is ClauseCheck?", folder tabs always at the right.
 - Found and fixed before release: the invisible text box of the large name covered the lower half of the nav links.
 - 100 unit tests, lint, types and build passed. Browser tests with the fake Google server passed at 1366x768 and 1920x1080, with a new contrast check. No real AI call was made. Pushed `redesign` only.
+
+## 2026-12-31 (session 5, continued): redesign live
+- With the user's "go": secrets checked, `main` moved forward from `86bae16` to `aaf12a0` and pushed. The code had not changed since the last full test run, so that was not repeated.
+- Live site at 1366x768: all 16 links and the landing page checks passed. One real sample review took 35 s, all clauses checked; accept, edit, reject, legal and the Word file were right, and the file opened in Microsoft Word. An earlier try was started but its end was not recorded, because of the checkpoint below.
+- The automated tests made many quick visits, and Vercel then showed its Security Checkpoint for the home page to this computer's test browser. `/review` kept working.
