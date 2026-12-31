@@ -29,23 +29,32 @@ export type AiRequest<T> = {
   thinking?: "low" | "medium" | "high";
   /** Stops the work, for example when a whole review runs out of time. */
   signal?: AbortSignal;
-  /** Called for every request sent, retries included. */
-  onRequest?: () => void;
+  /** Called for every request sent, retries included, with the model that gets it. */
+  onRequest?: (model: string) => void;
   /** Called before a request is repeated, with the HTTP status if there was one. */
   onRetry?: (status?: number) => void;
+  /** Called when a request has to be repeated, and with null when the waiting is over. */
+  onWaiting?: (reason: RetryReason | null) => void;
 };
+
+/** Why a request is being repeated. */
+export type RetryReason = "busy" | "rate-limit" | "daily-limit" | "no-answer" | "failed";
 
 export type AiAnswer<T> = {
   data: T;
   toolCalls: { name: string; args: Record<string, unknown> }[];
   requests: number;
   tokens: number;
+  /** The model that gave this answer. */
+  model: string;
 };
 
 export type AiErrorCode =
   | "not-configured"
   | "daily-limit"
   | "busy"
+  | "rate-limit"
+  | "no-answer"
   | "out-of-time"
   | "bad-key"
   | "bad-answer"
@@ -65,8 +74,18 @@ const errorTexts: Record<AiErrorCode, { title: string; message: string; canRetry
     canRetry: false,
   },
   busy: {
-    title: "The AI service is busy",
-    message: "Google Gemini is getting too many requests right now. Wait a minute, then try again.",
+    title: "Google is busy",
+    message: "The free Google Gemini service is overloaded right now. We tried several times. Wait a minute, then try again.",
+    canRetry: true,
+  },
+  "rate-limit": {
+    title: "Too many requests in a short time",
+    message: "The free tier of Google Gemini allows only a few requests per minute. Wait a minute, then try again.",
+    canRetry: true,
+  },
+  "no-answer": {
+    title: "Google did not answer in time",
+    message: "Google Gemini received the request but sent nothing back. We tried more than once. Try again in a minute.",
     canRetry: true,
   },
   "out-of-time": {
@@ -85,8 +104,8 @@ const errorTexts: Record<AiErrorCode, { title: string; message: string; canRetry
     canRetry: true,
   },
   failed: {
-    title: "The AI service did not respond",
-    message: "The request to Google Gemini failed. Try again in a moment.",
+    title: "The request to Google failed",
+    message: "The connection to Google Gemini broke, or Google reported an error. Try again in a moment.",
     canRetry: true,
   },
 };
@@ -108,21 +127,27 @@ export class AiError extends Error {
   }
 }
 
+/** The free model that takes over when the main one is busy, silent or out of free requests. */
+const defaultBackupModel = "gemini-3.1-flash-lite";
+
 const defaults = {
-  /** Google does not publish free limits per model. 6 seconds means at most 10 requests a minute. */
+  /** Google does not publish free limits per model. 6 seconds means at most 10 requests a minute per model. */
   minGapMs: 6_000,
-  /** One wait per retry, so 3 retries at most. */
-  retryWaitsMs: [5_000, 15_000, 35_000],
-  /** If Google asks for a longer wait than this, give up instead. */
-  maxWaitMs: 60_000,
+  /** One wait per retry. The models take turns, so the first retry can be quick. */
+  retryWaitsMs: [1_000, 3_000, 8_000, 15_000],
+  /** If Google asks for a longer wait than this, do not wait for that model. */
+  maxWaitMs: 20_000,
   /** How long to wait for one answer. */
-  timeoutMs: 60_000,
-  /** Silence is retried once only: each try costs a full timeout, and the user is waiting. */
-  silentRetries: 1,
+  timeoutMs: 35_000,
+  /** Silence is tried twice only: each try costs a full timeout, and the user is waiting. */
+  silentTries: 2,
   maxToolRounds: 4,
 };
 
-type Settings = typeof defaults & { apiKey?: string; model?: string; baseUrl?: string };
+type Settings = typeof defaults & { apiKey?: string; model?: string; backupModel?: string; baseUrl?: string };
+
+/** What we know about one model. `avoidUntil` is a preference, `nextStart` is a real wait. */
+type Model = { name: string; nextStart: number; queue: Promise<void>; avoidUntil: number };
 
 /** Waits, but stops at once when the signal fires. */
 function sleep(ms: number, signal?: AbortSignal) {
@@ -138,136 +163,155 @@ function sleep(ms: number, signal?: AbortSignal) {
   });
 }
 
-/** Decides what a provider error means and whether trying again can help. */
-function readError(error: unknown): {
-  code: AiErrorCode;
-  retry: boolean;
-  silent?: boolean;
+class NoAnswer extends Error {}
+
+/**
+ * Ends at the latest after `ms`, or when `signal` fires, even if `work` never ends.
+ * Google's SDK copies our signal into a new Request. Node can lose that copy when it cleans up memory,
+ * and then a silent server is waited for without end. So this does not depend on the SDK stopping.
+ */
+function withDeadline<T>(work: (signal: AbortSignal) => Promise<T>, ms: number, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = new AbortController();
+    const end = (finish: () => void) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      finish();
+    };
+    const giveUp = (error: Error) =>
+      end(() => {
+        stop.abort();
+        reject(error);
+      });
+    const cancel = () => giveUp(new Error("cancelled"));
+    const timer = setTimeout(() => giveUp(new NoAnswer()), ms);
+    signal?.addEventListener("abort", cancel);
+    if (signal?.aborted) return cancel();
+    work(stop.signal).then(
+      (value) => end(() => resolve(value)),
+      (error) => end(() => reject(error)),
+    );
+  });
+}
+
+type Problem = {
+  code: AiErrorCode & (RetryReason | "bad-key");
   status?: number;
+  /** false: the same request would fail again. */
+  retry: boolean;
+  /** Do not use this model again for this request. */
+  drop?: boolean;
+  /** How long other requests should prefer the other model. */
+  avoidMs: number;
+  /** How long Google asked us to wait. */
   waitMs?: number;
-} {
-  const { status, headers, error: body } = (error ?? {}) as {
-    status?: number;
-    headers?: Headers;
-    error?: unknown;
-  };
-  // No status means the request never got an answer: network problem or timeout.
-  if (status === undefined) return { code: "failed", retry: true, silent: true };
+};
+
+/** Decides what a provider error means and whether trying again can help. */
+function readError(error: unknown): Problem {
+  if (error instanceof NoAnswer) return { code: "no-answer", retry: true, avoidMs: 60_000 };
+  const { status, headers, error: body } = (error ?? {}) as { status?: number; headers?: Headers; error?: unknown };
+  // No status means the connection to Google broke.
+  if (status === undefined) return { code: "failed", retry: true, avoidMs: 5_000 };
   if (status === 429) {
     const text = JSON.stringify(body ?? "");
-    if (/quota_exceeded|per ?day|daily/i.test(text)) return { code: "daily-limit", retry: false, status };
-    const seconds = Number(headers?.get("retry-after"));
-    return { code: "busy", retry: true, status, waitMs: seconds > 0 ? seconds * 1000 : undefined };
+    if (/quota_exceeded|per ?day|daily/i.test(text)) return { code: "daily-limit", retry: true, drop: true, status, avoidMs: 600_000 };
+    const waitMs = Math.max(0, Number(headers?.get("retry-after")) || 0) * 1000;
+    return { code: "rate-limit", retry: true, status, avoidMs: Math.max(20_000, waitMs), waitMs };
   }
-  if (status === 401 || status === 403) return { code: "bad-key", retry: false, status };
-  if (status === 503) return { code: "busy", retry: true, status };
-  return { code: "failed", retry: status === 408 || status >= 500, status };
+  if (status === 401 || status === 403) return { code: "bad-key", retry: false, status, avoidMs: 0 };
+  // The model is gone or not available to this project.
+  if (status === 404) return { code: "failed", retry: true, drop: true, status, avoidMs: 600_000 };
+  if (status === 503) return { code: "busy", retry: true, status, avoidMs: 20_000 };
+  return { code: "failed", retry: status === 408 || status >= 500, status, avoidMs: 20_000 };
 }
 
 export function createAi(overrides: Partial<Settings> = {}) {
   const settings: Settings = { ...defaults, ...overrides };
   let client: GoogleGenAI | undefined;
-  let nextStart = 0;
-  let queue: Promise<void> = Promise.resolve();
+  const models: Model[] = [...new Set([settings.model, settings.model && settings.backupModel])]
+    .filter((name) => name !== undefined && name !== "")
+    .map((name) => ({ name: name!, nextStart: 0, queue: Promise.resolve(), avoidUntil: 0 }));
 
-  /** Every request, retries included, waits for its own slot. Works per server process. */
-  function waitForSlot(signal?: AbortSignal) {
+  /** Every request, retries included, waits for its own slot. Limits are per model. Works per server process. */
+  function waitForSlot(model: Model, signal?: AbortSignal) {
     // A cancelled request leaves the queue without using its slot, so it does not delay the next review.
-    queue = queue.then(async () => {
+    model.queue = model.queue.then(async () => {
       if (signal?.aborted) return;
-      await sleep(nextStart - Date.now(), signal);
-      if (!signal?.aborted) nextStart = Date.now() + settings.minGapMs;
+      await sleep(model.nextStart - Date.now(), signal);
+      if (!signal?.aborted) model.nextStart = Date.now() + settings.minGapMs;
     });
-    return queue;
+    return model.queue;
   }
 
-  async function send(
-    body: Omit<Interactions.CreateModelInteractionParamsNonStreaming, "model">,
-    count: () => void,
-    signal?: AbortSignal,
-    onRetry?: (status?: number) => void,
-  ) {
-    const { apiKey, model } = settings;
-    if (!apiKey || !model) throw new AiError("not-configured");
-    client ??= new GoogleGenAI({
-      apiKey,
-      ...(settings.baseUrl && { httpOptions: { baseUrl: settings.baseUrl } }),
-    });
-    for (let attempt = 0; ; attempt++) {
-      await waitForSlot(signal);
-      if (signal?.aborted) throw new AiError("out-of-time");
-      count();
-      const timeout = AbortSignal.timeout(settings.timeoutMs);
-      try {
-        return await client.interactions.create(
-          // store: false, or Google keeps the conversation for a day. No hidden follow-up requests.
-          { ...body, model, stream: false, store: false, automatic_continuation: false },
-          // The SDK retries 4 times by default, without our spacing. We do it ourselves.
-          {
-            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-            retries: { strategy: "none" },
-          },
-        );
-      } catch (error) {
-        if (signal?.aborted) throw new AiError("out-of-time");
-        const problem = readError(error);
-        const wait = Math.max(settings.retryWaitsMs[attempt] ?? 0, problem.waitMs ?? 0);
-        const maxRetries = problem.silent ? settings.silentRetries : settings.retryWaitsMs.length;
-        if (!problem.retry || attempt >= maxRetries || wait > settings.maxWaitMs) {
-          throw new AiError(problem.code, problem.status);
-        }
-        onRetry?.(problem.status);
-        await sleep(wait * (1 + Math.random() * 0.2), signal);
-      }
-    }
+  /** The model without recent trouble. When both had some, the one whose trouble is longest ago. */
+  function pick(usable: Model[]): Model {
+    const now = Date.now();
+    const trouble = ({ avoidUntil }: Model) => (avoidUntil > now ? avoidUntil : 0);
+    return usable.reduce((best, model) => (trouble(model) < trouble(best) ? model : best));
   }
 
-  return async function askAi<T>(request: AiRequest<T>): Promise<AiAnswer<T>> {
-    if (typeof window !== "undefined") throw new Error("askAi runs on the server only.");
+  /** One conversation with one model. A retry goes on where it stopped. The other model starts its own. */
+  type Conversation = {
+    history: Interactions.Step[];
+    toolCalls: AiAnswer<unknown>["toolCalls"];
+    asked: Set<string>;
+    mustAnswer: boolean;
+    round: number;
+  };
+
+  async function converse<T>(
+    model: Model,
+    talk: Conversation,
+    request: AiRequest<T>,
+    totals: { requests: number; tokens: number },
+  ): Promise<AiAnswer<T>> {
     const tools = request.tools ?? [];
-    const toolCalls: AiAnswer<T>["toolCalls"] = [];
-    const asked = new Set<string>();
-    let mustAnswer = false;
-    let requests = 0;
-    let tokens = 0;
-    const history: Interactions.Step[] = [
-      { type: "user_input", content: [{ type: "text", text: request.input }] },
-    ];
-
-    for (let round = 0; round <= settings.maxToolRounds; round++) {
+    const { history, toolCalls, asked } = talk;
+    for (; talk.round <= settings.maxToolRounds; talk.round++) {
       const forceTool = Boolean(request.mustUseTool) && toolCalls.length === 0;
-      if (round === settings.maxToolRounds) mustAnswer = true;
-      const reply = await send(
-        {
-          system_instruction: request.system,
-          input: history,
-          ...(tools.length > 0 && {
-            tools: tools.map(({ name, description, parameters }) => ({
-              type: "function" as const,
-              name,
-              description,
-              parameters,
-            })),
-          }),
-          generation_config: {
-            ...(tools.length > 0 && {
-              tool_choice: forceTool ? "any" : mustAnswer ? "none" : "auto",
-            }),
-            ...(request.thinking && { thinking_level: request.thinking }),
-          },
-          // A forced tool call and a fixed answer format contradict each other.
-          ...(!forceTool && {
-            response_format: { type: "text", mime_type: "application/json", schema: request.schema },
-          }),
-        },
-        () => {
-          requests++;
-          request.onRequest?.();
-        },
+      if (talk.round === settings.maxToolRounds) talk.mustAnswer = true;
+      await waitForSlot(model, request.signal);
+      if (request.signal?.aborted) throw new AiError("out-of-time");
+      totals.requests++;
+      request.onRequest?.(model.name);
+      const reply = await withDeadline(
+        (signal) =>
+          client!.interactions.create(
+            {
+              system_instruction: request.system,
+              input: history,
+              ...(tools.length > 0 && {
+                tools: tools.map(({ name, description, parameters }) => ({
+                  type: "function" as const,
+                  name,
+                  description,
+                  parameters,
+                })),
+              }),
+              generation_config: {
+                ...(tools.length > 0 && {
+                  tool_choice: forceTool ? "any" : talk.mustAnswer ? "none" : "auto",
+                }),
+                ...(request.thinking && { thinking_level: request.thinking }),
+              },
+              // A forced tool call and a fixed answer format contradict each other.
+              ...(!forceTool && {
+                response_format: { type: "text", mime_type: "application/json", schema: request.schema },
+              }),
+              // store: false, or Google keeps the conversation for a day. No hidden follow-up requests.
+              model: model.name,
+              stream: false,
+              store: false,
+              automatic_continuation: false,
+            },
+            // The SDK retries 4 times by default, without our spacing. We do it ourselves.
+            { signal, retries: { strategy: "none" } },
+          ),
+        settings.timeoutMs,
         request.signal,
-        request.onRetry,
       );
-      tokens += reply.usage?.total_tokens ?? 0;
+      totals.tokens += reply.usage?.total_tokens ?? 0;
 
       const steps = reply.steps ?? [];
       const calls = steps.filter((step) => step.type === "function_call");
@@ -275,13 +319,13 @@ export function createAi(overrides: Partial<Settings> = {}) {
         if (reply.status !== "completed" || forceTool) throw new AiError("bad-answer");
         try {
           const data = request.parse(JSON.parse(reply.output_text ?? ""));
-          return { data, toolCalls, requests, tokens };
+          return { data, toolCalls, ...totals, model: model.name };
         } catch {
           throw new AiError("bad-answer");
         }
       }
 
-      if (mustAnswer) throw new AiError("bad-answer");
+      if (talk.mustAnswer) throw new AiError("bad-answer");
 
       // The model sometimes repeats a question it already has the answer to. That wastes free
       // requests, so after a round with nothing new it must answer.
@@ -289,7 +333,7 @@ export function createAi(overrides: Partial<Settings> = {}) {
         const key = JSON.stringify([call.name, call.arguments]);
         return !asked.has(key) && Boolean(asked.add(key));
       });
-      mustAnswer = !isNew.includes(true);
+      talk.mustAnswer = !isNew.includes(true);
 
       // The model's own steps go back unchanged: they hold signatures Google checks.
       history.push(...steps);
@@ -314,6 +358,64 @@ export function createAi(overrides: Partial<Settings> = {}) {
       }
     }
     throw new AiError("bad-answer");
+  }
+
+  return async function askAi<T>(request: AiRequest<T>): Promise<AiAnswer<T>> {
+    if (typeof window !== "undefined") throw new Error("askAi runs on the server only.");
+    const { signal } = request;
+    if (!settings.apiKey || models.length === 0) throw new AiError("not-configured");
+    client ??= new GoogleGenAI({
+      apiKey: settings.apiKey,
+      ...(settings.baseUrl && { httpOptions: { baseUrl: settings.baseUrl } }),
+    });
+    const totals = { requests: 0, tokens: 0 };
+    const talks = new Map<Model, Conversation>();
+    let usable = models;
+    let silent = 0;
+    let waiting = false;
+    let reason: Problem | undefined;
+
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const model = pick(usable);
+        const talk = talks.get(model) ?? {
+          history: [{ type: "user_input" as const, content: [{ type: "text" as const, text: request.input }] }],
+          toolCalls: [],
+          asked: new Set<string>(),
+          mustAnswer: false,
+          round: 0,
+        };
+        talks.set(model, talk);
+        try {
+          return await converse(model, talk, request, totals);
+        } catch (error) {
+          if (signal?.aborted) throw new AiError("out-of-time");
+          if (error instanceof AiError) throw error;
+          const problem = readError(error);
+          const isBackup = model !== models[0];
+          // A backup that this project cannot use must not hide what is wrong with the main model.
+          const unfit = isBackup && (!problem.retry || problem.status === 404);
+          if (!unfit || !reason) reason = problem;
+          if (!problem.retry && !isBackup) throw new AiError(problem.code, problem.status);
+
+          model.avoidUntil = Date.now() + (unfit ? 600_000 : problem.avoidMs);
+          model.nextStart = Math.max(model.nextStart, Date.now() + (problem.waitMs ?? 0));
+          if (problem.code === "no-answer") silent++;
+          const drop = problem.drop || unfit || (problem.waitMs ?? 0) > settings.maxWaitMs;
+          if (drop) usable = usable.filter((other) => other !== model);
+          if (usable.length === 0 || attempt >= settings.retryWaitsMs.length || silent >= settings.silentTries) {
+            throw new AiError(reason.code, reason.status);
+          }
+          request.onRetry?.(problem.status);
+          waiting = true;
+          request.onWaiting?.(problem.code as RetryReason);
+          // A dropped model needs no pause: the other one starts at once.
+          if (!drop) await sleep(settings.retryWaitsMs[attempt] * (1 + Math.random() * 0.2), signal);
+        }
+      }
+    } finally {
+      if (waiting) request.onWaiting?.(null);
+    }
   };
 }
 
@@ -321,4 +423,5 @@ export function createAi(overrides: Partial<Settings> = {}) {
 export const askAi = createAi({
   apiKey: process.env.GEMINI_API_KEY,
   model: process.env.AI_MODEL,
+  backupModel: process.env.AI_BACKUP_MODEL ?? defaultBackupModel,
 });

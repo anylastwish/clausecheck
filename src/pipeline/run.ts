@@ -1,5 +1,5 @@
 import { findRule, playbookRules, ruleForAi, type RuleId } from "../data/playbook.ts";
-import { AiError, askAi } from "../lib/ai.ts";
+import { AiError, askAi, type RetryReason } from "../lib/ai.ts";
 import type {
   Clause,
   ContractDetails,
@@ -30,6 +30,8 @@ export type RunReport = {
   calls: { reviewer: number; redliner: number; checker: number; total: number };
   /** How many of the calls were repeats, because Google was busy or silent. */
   retries: number;
+  /** How many calls each model got. */
+  models: Record<string, number>;
   lookups: (RuleLookup & { clauses: string[] })[];
   problems: string[];
 };
@@ -44,7 +46,8 @@ export type RunOptions = {
   signal?: AbortSignal;
   /** Review only these clause ids, to retry the ones that could not be checked. */
   only?: string[];
-  onProgress?: (progress: ReviewProgress) => void;
+  /** `waiting` says why a request to Google is being repeated right now. null when none is. */
+  onProgress?: (progress: ReviewProgress, waiting: RetryReason | null) => void;
   onTrace?: Trace;
 };
 
@@ -179,34 +182,53 @@ export async function runReview(
   options: RunOptions = {},
 ): Promise<{ outcome: ReviewOutcome; report: RunReport }> {
   const started = Date.now();
-  const timeout = AbortSignal.timeout(options.timeLimitMs ?? timeLimitMs);
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  // A plain timer: Node can lose a combined AbortSignal.timeout when it cleans up memory.
+  const deadline = new AbortController();
+  const stop = () => deadline.abort();
+  const timer = setTimeout(stop, options.timeLimitMs ?? timeLimitMs);
+  options.signal?.addEventListener("abort", stop);
+  if (options.signal?.aborted) stop();
+  const { signal } = deadline;
   const trace: Trace = options.onTrace ?? (() => {});
   const report: RunReport = {
     seconds: 0,
     calls: { reviewer: 0, redliner: 0, checker: 0, total: 0 },
     retries: 0,
+    models: {},
     lookups: [],
     problems: [],
   };
   const progress: ReviewProgress = { split: "waiting", review: "waiting", redline: "waiting", check: "waiting", label: "waiting" };
+  const waiting = new Map<symbol, RetryReason>();
+  const tell = () => options.onProgress?.({ ...progress }, [...waiting.values()].at(-1) ?? null);
   const step = (id: ReviewStepId, status: ReviewStepStatus) => {
     progress[id] = status;
-    options.onProgress?.({ ...progress });
+    tell();
   };
-  const context = (agent: "reviewer" | "redliner" | "checker"): AgentContext => ({
-    ask: options.ask ?? askAi,
-    signal,
-    onRequest: () => {
-      report.calls[agent]++;
-      report.calls.total++;
-    },
-    onRetry: (status) => {
-      report.retries++;
-      report.problems.push(`${agent}: Google did not answer (${status ?? "no reply"}), so the request was sent again`);
-    },
-  });
+  const context = (agent: "reviewer" | "redliner" | "checker"): AgentContext => {
+    const call = Symbol(agent);
+    return {
+      ask: options.ask ?? askAi,
+      signal,
+      onRequest: (model) => {
+        report.calls[agent]++;
+        report.calls.total++;
+        report.models[model] = (report.models[model] ?? 0) + 1;
+      },
+      onRetry: (status) => {
+        report.retries++;
+        report.problems.push(`${agent}: Google did not answer (${status ?? "no reply"}), so the request was sent again`);
+      },
+      onWaiting: (reason) => {
+        if (reason) waiting.set(call, reason);
+        else waiting.delete(call);
+        tell();
+      },
+    };
+  };
   const finish = (outcome: ReviewOutcome) => {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", stop);
     report.seconds = Math.round((Date.now() - started) / 100) / 10;
     return { outcome, report };
   };
@@ -249,12 +271,11 @@ export async function runReview(
     groupsOf(clauses).map(async (group) => {
       const ids = group.map(({ id }) => id);
       for (let attempt = 1; ; attempt++) {
-        const lookedUp = new Set<RuleId>();
         try {
           const answer = await reviewClauses(group, split.preamble, context("reviewer"), (lookup) => {
-            lookup.topics.forEach((topic) => lookedUp.add(topic));
             report.lookups.push({ ...lookup, clauses: ids });
           });
+          const lookedUp = new Set(answer.lookedUp);
           trace("reviewer", answer);
           answers.push(answer);
           for (const item of answer.clauses) {

@@ -15,6 +15,7 @@ import {
   type Decisions,
   type LabelFilter,
 } from "@/lib/decisions";
+import type { RetryReason } from "@/lib/ai";
 import { startLiveReview } from "@/lib/liveReview";
 import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
 import { clauseEdits } from "@/lib/textEdits";
@@ -62,7 +63,7 @@ export function ReviewWorkspace({
   const [openClause, setOpenClause] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [retry, setRetry] = useState<{ progress: ReviewProgress | null } | null>(null);
+  const [retry, setRetry] = useState<{ progress: ReviewProgress | null; waiting?: RetryReason | null } | null>(null);
   const [retryError, setRetryError] = useState<ReviewError | null>(null);
   const retrying = useRef<AbortController | null>(null);
   const tabList = useRef<HTMLDivElement>(null);
@@ -103,7 +104,7 @@ export function ReviewWorkspace({
       const outcome = await startLiveReview(input, {
         signal: controller.signal,
         only: retryableClauses(result, touched).map(({ id }) => id),
-        onProgress: (progress) => setRetry({ progress }),
+        onProgress: (progress, waiting) => setRetry({ progress, waiting }),
       });
       if (outcome.ok) setResult((now) => mergeRetry(now, outcome.result, latestTouched.current));
       else setRetryError(outcome.error);

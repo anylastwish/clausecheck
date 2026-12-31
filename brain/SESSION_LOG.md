@@ -40,3 +40,7 @@
 - With the user's "go": checked secrets, ran 73 tests, lint, types and build, moved `main` forward to `connect-engine` and pushed. Vercel was ready in about 20 seconds.
 - Live site in headless Chrome with real AI: the sample review took 44 s, all clauses checked. Accept, reject and the Word download were right, and the file opened in Microsoft Word. Both pages fit at 375 and 320 px. A bad file got a clear error; `brain/`, `context/` and `.env` paths return 404.
 - Searched pages and code for old wording about the live review: none left.
+
+## 2026-12-31 (session 4): review that kept loading
+- Reproduced the user's problem with a fake Google server, found and fixed bugs 12 and 13 on branch `fix-busy-google`. Added the backup model and the "trying again" notice.
+- 86 unit tests, lint, types and build passed. Browser tests with the fake server: sample, pasted text, own Word file, bad files, cancel, Try again, retry, saved example, Word download, 34 links on laptop and phone size. Real AI: one full review with the backup model only (50 s), one with the normal setup (44 s).

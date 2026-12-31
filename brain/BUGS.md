@@ -76,3 +76,19 @@ Format: symptom, cause, fix, lesson.
 - **Fix:** code checks every suggestion for party names (`pipeline/partyNames.ts`). A real name that the clause does not use is refused before the Checker sees it. The Redliner gets one more try, then a person decides. Names come from the contract and the rulebook, none are hard-coded.
 - **Proof:** the exact wrong name is refused in tests, and all good wordings of the saved sample still pass. Two real sample runs after the fix said "owned by Customer". The AI did not repeat the mistake in them, so the second try was only seen with the fake AI.
 - **Lesson:** an instruction to the AI is not a guarantee. A simple check in code is.
+
+## 12. The review kept loading, although two time limits should have stopped it (AI connection, 2026-12-31)
+- **Symptom:** the page sometimes stayed at the Review step, then showed an error with "Try again". It came and went.
+- **How we found the cause:** a fake Google server played each kind of trouble. "No answer" was still loading after 365 s, although the limits were 60 s and 240 s.
+- **Cause 1, the hang:** Google's SDK copies our stop signal into a new request. When Node cleans up memory, that link can get lost, so the limits never fire. It depends on when Node cleans up, so it comes and goes. The old unit test was too short to notice.
+- **Cause 2, the silence:** when Google was busy (503), the app waited 5, 15 and 35 s without telling the user. An error came after 76 s.
+- **Fix:** our own timers end each request and the whole review. A free backup model takes over, waits are shorter, and the page says "Google is busy, trying again".
+- **Proof:** a test forces the memory clean-up: the old code hangs, the new code stops on time. Main model busy: 32 s and a full result. Both busy: the reason after 44 s.
+- **Not proven:** which of the two causes the user met on the live site, because its logs could not be read.
+- **Lesson:** a time limit that is never tested against silence is only a hope.
+
+## 13. Almost every failure said "The connection was lost" (review page, 2026-12-31)
+- **Symptom:** a server time-out, an unreadable answer and a changed file all showed the same wrong reason.
+- **Cause:** one `catch` in `liveReview.ts` for everything.
+- **Fix:** each failure has its own message, with tests (`tests/live.test.mjs`).
+- **Lesson:** a wrong reason sends the user to fix the wrong thing.

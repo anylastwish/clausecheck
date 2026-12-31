@@ -57,6 +57,7 @@ export async function checkRedlines(tasks: CheckTask[], context: AgentContext): 
     signal: context.signal,
     onRequest: context.onRequest,
     onRetry: context.onRetry,
+    onWaiting: context.onWaiting,
     ...answerFormat(checks),
   });
   return new Map(answer.data.items.map((item) => [item.id, item]));

@@ -1,3 +1,4 @@
+import type { RetryReason } from "@/lib/ai";
 import type { ReviewProgress, ReviewStepId, ReviewStepStatus } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
 import { Icon } from "./Icon";
@@ -18,14 +19,25 @@ const statusText: Record<ReviewStepStatus, string> = {
   failed: "Stopped",
 };
 
+/** What the user sees while a request to Google is being repeated. */
+export const waitingText: Record<RetryReason, string> = {
+  busy: "Google is busy, trying again",
+  "rate-limit": "Google allows only a few requests per minute, trying again",
+  "daily-limit": "One free AI model is used up for today, trying another one",
+  "no-answer": "Google did not answer, trying again",
+  failed: "The connection to Google failed, trying again",
+};
+
 /** Shows only the progress it is given. It never moves by itself. */
 export function WorkingScreen({
   progress,
+  waiting = null,
   isSample = false,
   onCancel,
   isPreview = false,
 }: {
   progress: ReviewProgress;
+  waiting?: RetryReason | null;
   isSample?: boolean;
   onCancel?: () => void;
   isPreview?: boolean;
@@ -37,6 +49,13 @@ export function WorkingScreen({
         {isPreview && <PreviewNote />}
         <h1 className="headline text-3xl md:text-4xl">{isSample ? "Reviewing the sample contract" : "Reviewing your contract"}</h1>
         <p className="mt-3 text-app-muted">A short contract usually takes 1 to 2 minutes. Keep this page open until it is done.</p>
+        <div role="status">
+          {waiting && (
+            <p data-waiting className="mt-6 rounded-xl border-2 border-foreground bg-white px-4 py-3 font-medium">
+              {waitingText[waiting]}. The review goes on by itself.
+            </p>
+          )}
+        </div>
         <ol className="card mt-6 px-5 md:px-6" aria-live="polite">
           {steps.map((step, index) => {
             const status = progress[step.id];

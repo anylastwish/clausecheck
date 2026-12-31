@@ -38,7 +38,7 @@ Labels:
 - **No issue found** (green): the clause was fully checked and nothing was found.
 
 ## Limits
-- The free AI service is sometimes overloaded. Clauses it could not check are marked yellow, never green.
+- The free AI service is sometimes overloaded. The app then says "Google is busy, trying again" and switches to a second free model. Clauses it could not check are marked yellow, never green.
 - The AI can suggest clumsy wording, so a person must read every suggestion.
 - Missing clauses are not flagged. Text boxes, footnotes and endnotes in a Word file are not checked, and the page says so.
 - One `.docx` up to 4 MB, or 50,000 characters. Clauses need numbers or clear headings.
@@ -58,6 +58,7 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, Zod, fflate and xmldom (W
 |---|---|
 | `GEMINI_API_KEY` | Access to Gemini. Free from [Google AI Studio](https://aistudio.google.com/apikey). Never commit it |
 | `AI_MODEL` | Which Gemini model to use |
+| `AI_BACKUP_MODEL` | Optional. The free model that takes over when the first one is busy. Default: `gemini-3.1-flash-lite` |
 
 ## Commands
 - `npm test`: unit tests, no key or internet needed

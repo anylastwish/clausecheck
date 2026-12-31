@@ -1,4 +1,5 @@
 import type { RuleId } from "@/data/playbook";
+import type { RetryReason } from "./ai";
 
 /** One check behind a label. `passed` is null when the check did not apply. */
 export type LabelCheck = { name: string; passed: boolean | null; note: string };
@@ -74,4 +75,6 @@ export type ReviewOutcome =
   | { ok: false; error: ReviewError };
 
 /** One line of the server's answer. */
-export type ReviewEvent = { type: "progress"; progress: ReviewProgress } | { type: "done"; outcome: ReviewOutcome };
+export type ReviewEvent =
+  | { type: "progress"; progress: ReviewProgress; waiting: RetryReason | null }
+  | { type: "done"; outcome: ReviewOutcome };

@@ -1,8 +1,9 @@
 import { plural } from "@/lib/decisions";
+import type { RetryReason } from "@/lib/ai";
 import type { ReviewError, ReviewProgress } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
 import { Icon } from "./Icon";
-import { steps } from "./WorkingScreen";
+import { steps, waitingText } from "./WorkingScreen";
 
 /** Shown when the AI could not finish some clauses. The finished ones stay usable. */
 export function UncheckedNotice({
@@ -17,7 +18,7 @@ export function UncheckedNotice({
   unchecked: number;
   retryable: number;
   problem: ReviewError | null;
-  retry: { progress: ReviewProgress | null } | null;
+  retry: { progress: ReviewProgress | null; waiting?: RetryReason | null } | null;
   onRetry: () => void;
   onCancel: () => void;
   onSaved?: () => void;
@@ -31,7 +32,7 @@ export function UncheckedNotice({
           {retry ? (
             <p>
               <strong>Checking {plural(retryable, "clause")} again.</strong>{" "}
-              {step ? `${step.title}: ${step.text.toLowerCase()}.` : "Starting."} Your decisions are kept.
+              {retry.waiting ? `${waitingText[retry.waiting]}.` : step ? `${step.title}: ${step.text.toLowerCase()}.` : "Starting."} Your decisions are kept.
             </p>
           ) : (
             <>

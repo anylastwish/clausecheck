@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         const { outcome } = await runReview(input.text, {
           only: input.only,
           signal: cancel.signal,
-          onProgress: (progress) => send(JSON.stringify({ type: "progress", progress } satisfies ReviewEvent)),
+          onProgress: (progress, waiting) => send(JSON.stringify({ type: "progress", progress, waiting } satisfies ReviewEvent)),
         });
         if (outcome.ok) outcome.result.warnings = input.warnings;
         send(JSON.stringify({ type: "done", outcome } satisfies ReviewEvent));

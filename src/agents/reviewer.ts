@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ruleIds } from "../data/playbook.ts";
+import { findRule, ruleIds, type RuleId } from "../data/playbook.ts";
 import type { SplitClause } from "../pipeline/splitter.ts";
 import { lookupRulesTool, type RuleLookup } from "../tools/lookupRules.ts";
 import { answerFormat, contractIsData, type AgentContext } from "./shared.ts";
@@ -74,7 +74,7 @@ export async function reviewClauses(
   preamble: string,
   context: AgentContext,
   onLookup: (lookup: RuleLookup) => void,
-): Promise<ReviewerAnswer> {
+): Promise<ReviewerAnswer & { lookedUp: RuleId[] }> {
   const answer = await context.ask({
     system,
     input: JSON.stringify({
@@ -87,7 +87,10 @@ export async function reviewClauses(
     signal: context.signal,
     onRequest: context.onRequest,
     onRetry: context.onRetry,
+    onWaiting: context.onWaiting,
     ...answerFormat(review),
   });
-  return answer.data;
+  // Only what the model behind this answer looked up. A model that was replaced on the way does not count.
+  const topics = answer.toolCalls.flatMap(({ args }) => (Array.isArray(args.topics) ? args.topics : []));
+  return { ...answer.data, lookedUp: topics.flatMap((topic) => findRule(String(topic))?.id ?? []) };
 }

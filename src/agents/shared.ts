@@ -1,10 +1,16 @@
 import { z } from "zod";
-import type { AiAnswer, AiRequest } from "../lib/ai.ts";
+import type { AiAnswer, AiRequest, RetryReason } from "../lib/ai.ts";
 
 export type Ask = <T>(request: AiRequest<T>) => Promise<AiAnswer<T>>;
 
 /** What every agent call gets from the runner. */
-export type AgentContext = { ask: Ask; signal?: AbortSignal; onRequest?: () => void; onRetry?: (status?: number) => void };
+export type AgentContext = {
+  ask: Ask;
+  signal?: AbortSignal;
+  onRequest?: (model: string) => void;
+  onRetry?: (status?: number) => void;
+  onWaiting?: (reason: RetryReason | null) => void;
+};
 
 /** One Zod schema both tells the AI the answer format and checks the answer. */
 export function answerFormat<T>(schema: z.ZodType<T>) {

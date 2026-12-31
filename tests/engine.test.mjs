@@ -1,6 +1,7 @@
 // Code parts of the engine, with a scripted fake AI. No key, no quota, no internet.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import { playbookRules } from "../src/data/playbook.ts";
 import { AiError } from "../src/lib/ai.ts";
@@ -100,9 +101,13 @@ function fakeAi({ review = goodAnswer(), lookup = ["termination", "governing-law
     request.onRequest?.();
     const input = JSON.parse(request.input);
     let data;
+    const toolCalls = [];
     if (request.tools) {
       if (review instanceof Error) throw review;
-      if (lookup.length) request.tools[0].run({ topics: lookup });
+      if (lookup.length) {
+        request.tools[0].run({ topics: lookup });
+        toolCalls.push({ name: "lookup_rules", args: { topics: lookup } });
+      }
       const ids = input.clauses.map(({ id }) => id);
       data = { clauses: review.filter(({ id }) => ids.includes(id)), details: { ...details, vendor: "Ghost Ltd", term: "99 months", payment: "7 days" } };
     } else if ("rule" in input.items[0] && "newWording" in input.items[0]) {
@@ -114,7 +119,7 @@ function fakeAi({ review = goodAnswer(), lookup = ["termination", "governing-law
       if (fix instanceof Error) throw fix;
       data = { items: input.items.flatMap((item) => (fix ? fix(item) : [{ id: item.id, newWording: item.mode === "draft" ? "The laws of [agreed neutral jurisdiction] apply." : item.original.replace("7", "30") }])) };
     }
-    return { data: request.parse(data), toolCalls: [], requests: 1, tokens: 0 };
+    return { data: request.parse(data), toolCalls, requests: 1, tokens: 0, model: "fake" };
   };
   return { ask, sent };
 }
@@ -398,6 +403,34 @@ test("time limit: finished clauses stay, open work becomes yellow", async () => 
   clearTimeout(keepAlive);
   assert.equal(labels(run), "y y y g y");
   assert.match(JSON.stringify(first(run, 0).checks), /too long/);
+});
+
+test("time limit holds even when the AI never answers and ignores the stop signal", async () => {
+  const before = Date.now();
+  // Like Google's SDK when Node loses the signal: only our own timers can end this.
+  const { createAi } = await import("../src/lib/ai.ts");
+  const never = createServer(() => {});
+  await new Promise((resolve) => never.listen(0, "127.0.0.1", resolve));
+  const ask = createAi({ apiKey: "k", model: "m", baseUrl: `http://127.0.0.1:${never.address().port}`, minGapMs: 0 });
+  const { outcome } = await runReview(contract, { ask, timeLimitMs: 300 });
+  assert.match(outcome.error.title, /took too long/);
+  assert.ok(Date.now() - before < 2000);
+  never.closeAllConnections();
+  never.close();
+});
+
+test("waiting notice: shown while a request is repeated, gone afterwards", async () => {
+  const { ask } = fakeAi();
+  const seen = [];
+  const slow = async (request) => {
+    request.onWaiting?.("busy");
+    const reply = await ask(request);
+    request.onWaiting?.(null);
+    return reply;
+  };
+  await runReview(contract, { ask: slow, onProgress: (_, waiting) => seen.push(waiting) });
+  assert.ok(seen.includes("busy"));
+  assert.equal(seen.at(-1), null);
 });
 
 test("progress follows the real steps, and the report has no contract text", async () => {

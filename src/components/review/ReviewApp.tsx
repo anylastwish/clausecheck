@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSample, startLiveReview } from "@/lib/liveReview";
+import type { RetryReason } from "@/lib/ai";
 import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
 import { ErrorScreen } from "./ErrorScreen";
 import { ReviewWorkspace } from "./ReviewWorkspace";
@@ -11,7 +12,7 @@ import { WorkingScreen } from "./WorkingScreen";
 
 type Screen =
   | { name: "start" }
-  | { name: "working"; progress: ReviewProgress }
+  | { name: "working"; progress: ReviewProgress; waiting?: RetryReason | null }
   | { name: "error"; error: ReviewError; input: ReviewInput | null }
   | { name: "review"; result: ReviewResult; input: ReviewInput; savedOn: string | null };
 
@@ -41,8 +42,8 @@ export function ReviewApp({ sample }: { sample: boolean }) {
       input ??= await loadSample(signal);
       const outcome = await startLiveReview(input, {
         signal,
-        onProgress: (progress) => {
-          if (!signal.aborted) setScreen({ name: "working", progress });
+        onProgress: (progress, waiting) => {
+          if (!signal.aborted) setScreen({ name: "working", progress, waiting });
         },
       });
       if (signal.aborted) return;
@@ -92,7 +93,7 @@ export function ReviewApp({ sample }: { sample: boolean }) {
     case "start":
       return <StartScreen text={text} onText={setText} onStart={start} />;
     case "working":
-      return <WorkingScreen progress={screen.progress} isSample={sample} onCancel={cancel} />;
+      return <WorkingScreen progress={screen.progress} waiting={screen.waiting} isSample={sample} onCancel={cancel} />;
     case "error":
       return (
         <ErrorScreen

@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { AiError, createAi } from "../src/lib/ai.ts";
 
 const servers = [];
@@ -13,9 +15,14 @@ async function fake(replies, settings = {}) {
   const server = createServer(async (request, response) => {
     let body = "";
     for await (const chunk of request) body += chunk;
-    const [status, json, headers] = replies[Math.min(seen.length, replies.length - 1)];
+    // A list of replies, or one list per model.
+    const { model } = JSON.parse(body);
+    const own = Array.isArray(replies) ? replies : replies[model];
+    const count = Array.isArray(replies) ? seen.length : seen.filter((item) => item.body.model === model).length;
+    const [status, json, headers] = own[Math.min(count, own.length - 1)];
     seen.push({ at: Date.now(), url: request.url, body: JSON.parse(body) });
     if (status === "silent") return;
+    if (status === "cut") return request.socket.destroy();
     response.writeHead(status, { "content-type": "application/json", connection: "close", ...headers });
     response.end(JSON.stringify(json));
   });
@@ -91,7 +98,7 @@ test("rate limit: tries again and succeeds", async () => {
 
 test("rate limit: gives up after 3 retries, with no hidden SDK retries", async () => {
   const { ask, seen } = await fake([problem(429, "rate_limit_exceeded")]);
-  await assert.rejects(ask(request), fails("busy"));
+  await assert.rejects(ask(request), fails("rate-limit"));
   assert.equal(seen.length, 4);
 });
 
@@ -103,13 +110,13 @@ test("daily limit: no retry and a clear message", async () => {
 
 test("a wait longer than a minute is not worth it", async () => {
   const { ask, seen } = await fake([problem(429, "rate_limit_exceeded", { "retry-after": "3600" })]);
-  await assert.rejects(ask(request), fails("busy"));
+  await assert.rejects(ask(request), fails("rate-limit"));
   assert.equal(seen.length, 1);
 });
 
 test("a silent server is retried once, then gives up", async () => {
   const { ask, seen } = await fake([["silent"]], { timeoutMs: 150 });
-  await assert.rejects(ask(request), fails("failed"));
+  await assert.rejects(ask(request), fails("no-answer"));
   assert.equal(seen.length, 2);
 });
 
@@ -157,4 +164,74 @@ test("spacing: a cancelled request does not use up a slot", async () => {
   await ask(request);
   assert.ok(Date.now() - before < 450);
   assert.equal(seen.length, 2);
+});
+
+// ---------- backup model ----------
+const two = { model: "main", backupModel: "backup" };
+const good = answer({ ok: true });
+const used = (seen) => seen.map(({ body }) => body.model).join(" ");
+
+test("backup: takes over at once when the main model is busy, silent, cut off, gone or used up", async () => {
+  for (const trouble of [problem(503, "x"), problem(429, "rate_limit_exceeded"), problem(429, "quota_exceeded"), problem(404, "x"), ["silent"], ["cut"]]) {
+    const { ask, seen } = await fake({ main: [trouble], backup: [good] }, { ...two, timeoutMs: 200 });
+    const reasons = [];
+    const reply = await ask({ ...request, onWaiting: (reason) => reasons.push(reason) });
+    assert.equal(used(seen), "main backup");
+    assert.equal(reply.model, "backup");
+    assert.equal(reasons.length, 2);
+    assert.equal(reasons[1], null);
+    // The next request does not run into the same trouble first.
+    await ask(request);
+    assert.equal(used(seen), "main backup backup");
+  }
+});
+
+test("backup: both busy means taking turns, then the real reason", async () => {
+  const { ask, seen } = await fake({ main: [problem(503, "x")], backup: [problem(503, "x")] }, two);
+  await assert.rejects(ask(request), fails("busy"));
+  assert.equal(used(seen), "main backup main backup");
+});
+
+test("backup: both silent stops after one try each; both used up says daily limit", async () => {
+  const quiet = await fake({ main: [["silent"]], backup: [["silent"]] }, { ...two, timeoutMs: 150 });
+  await assert.rejects(quiet.ask(request), fails("no-answer"));
+  assert.equal(used(quiet.seen), "main backup");
+  const empty = await fake({ main: [problem(429, "quota_exceeded")], backup: [problem(429, "quota_exceeded")] }, two);
+  await assert.rejects(empty.ask(request), fails("daily-limit"));
+  assert.equal(used(empty.seen), "main backup");
+});
+
+test("backup: a backup this project cannot use does not hide the real reason", async () => {
+  for (const status of [400, 403, 404]) {
+    const { ask, seen } = await fake({ main: [problem(503, "x")], backup: [problem(status, "x")] }, two);
+    await assert.rejects(ask(request), fails("busy"));
+    assert.equal(used(seen), "main backup main main");
+  }
+});
+
+test("backup: starts its own conversation and must look the rules up itself", async () => {
+  const { ask, seen } = await fake(
+    { main: [toolCall("lookup", { id: "main" }), problem(503, "x")], backup: [toolCall("lookup", { id: "own" }), good] },
+    two,
+  );
+  const reply = await ask({ ...request, tools: [tool], mustUseTool: true });
+  assert.equal(used(seen), "main main backup backup");
+  assert.equal(seen[2].body.input.length, 1); // no signatures from the other model
+  assert.equal(seen[2].body.generation_config.tool_choice, "any");
+  assert.deepEqual(reply.toolCalls.map(({ args }) => args.id), ["own"]);
+});
+
+test("silence ends on time even when Node cleans up memory while waiting", async () => {
+  // Without our own timer this waits without end: the SDK's copy of the signal gets lost.
+  setFlagsFromString("--expose-gc");
+  const clean = setInterval(runInNewContext("gc"), 20);
+  const { ask } = await fake([["silent"]], { timeoutMs: 400, silentTries: 1 });
+  const before = Date.now();
+  const result = await Promise.race([
+    ask(request).catch((error) => error.code),
+    new Promise((resolve) => setTimeout(() => resolve("still waiting"), 3000)),
+  ]);
+  clearInterval(clean);
+  assert.equal(result, "no-answer");
+  assert.ok(Date.now() - before < 1500);
 });

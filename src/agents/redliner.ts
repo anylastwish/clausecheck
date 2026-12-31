@@ -44,6 +44,7 @@ export async function writeRedlines(tasks: RedlineTask[], context: AgentContext)
     signal: context.signal,
     onRequest: context.onRequest,
     onRetry: context.onRetry,
+    onWaiting: context.onWaiting,
     ...answerFormat(redlines),
   });
   return new Map(answer.data.items.map(({ id, newWording }) => [id, newWording.trim()]));

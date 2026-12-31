@@ -3,12 +3,12 @@
 The landing page (`/`) and the review page (`/review`) are finished. The review page runs the real AI engine for a `.docx`, pasted text or the sample (`/review?sample=1`).
 
 - `src/app/api/review/route.ts`: the only server route. Checks the input (`lib/readInput.ts`), the visitor limits (`lib/reviewLimiter.ts`), runs the engine and streams real progress, one JSON object per line. Cancel stops the engine.
-- `src/lib/liveReview.ts`: the browser side of that route. `only` retries single clauses.
+- `src/lib/liveReview.ts`: the browser side of that route. `only` retries single clauses. Each failure has its own message; 35 s without a sign of life counts as a lost connection. The server also sends why it is waiting ("Google is busy, trying again").
 - `src/lib/decisions.ts`: decisions, counts, retry merge, change summary. Decisions live in memory only.
 - `src/lib/docx.ts`: reads and edits Word files. `lib/textEdits.ts`: word-by-word changes, so two fixes in one clause fit together; changes to the same words are refused. `lib/exportContract.ts`: makes the Word file in the browser, reads it back and compares before giving it out.
 - `src/data/savedSample.json`: one real earlier run, offered only for the sample. Made with `scripts/save-sample.mjs`.
-- `src/lib/ai.ts`: the only file that talks to Google Gemini. Spaces requests, retries, and turns errors into clear messages.
-- `npm test`: 73 tests, no key needed. `npm run ai:check`: one small real call.
+- `src/lib/ai.ts`: the only file that talks to Google Gemini. Spaces requests, retries, switches to the backup model, and turns errors into clear messages.
+- `npm test`: 86 tests, no key needed. `npm run ai:check`: one small real call.
 - Colours and type: `src/app/globals.css`. Shared parts: `src/components/ui/`. Review screens: `src/components/review/`. Rules: `src/data/playbook.ts`, one source for pages and engine.
 
 App name and tagline come from `src/lib/config.ts`.
