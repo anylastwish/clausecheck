@@ -3,7 +3,8 @@
 import type { KeyboardEvent, RefObject } from "react";
 import { StatusIcon, statusLabels, type Status } from "@/components/ui/StatusLabel";
 import { appConfig } from "@/lib/config";
-import { clauseLabel } from "@/lib/decisions";
+import { clauseLabel, type Decisions } from "@/lib/decisions";
+import { labelStates } from "@/lib/decisionView";
 import type { Clause } from "@/lib/reviewTypes";
 import { AppLink, type GoTo } from "./AppLink";
 import { Icon } from "./Icon";
@@ -23,6 +24,7 @@ export function Sidebar({
   tabList,
   changes,
   clauses,
+  decisions,
   openClause,
   onOpen,
   goTo,
@@ -32,6 +34,7 @@ export function Sidebar({
   tabList: RefObject<HTMLDivElement | null>;
   changes: number;
   clauses: Clause[];
+  decisions: Decisions;
   openClause: string | null;
   onOpen: (clauseId: string) => void;
   goTo: GoTo;
@@ -83,7 +86,7 @@ export function Sidebar({
               aria-controls="tab-panel"
               tabIndex={tab === name ? 0 : -1}
               onClick={() => onTab(name)}
-              className={`relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded px-1 text-sm transition-colors duration-150 sm:min-h-12 sm:flex-row sm:gap-2 lg:min-h-18 lg:flex-col lg:items-start lg:gap-1.5 lg:px-3 ${
+              className={`relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded px-1 text-sm transition-colors duration-150 sm:min-h-12 sm:flex-row sm:gap-2 lg:min-h-16 lg:flex-col lg:items-start lg:gap-1.5 lg:px-3 ${
                 tab === name ? "bg-white font-semibold text-ink" : "bg-charcoal-soft text-[#dddce0] hover:text-white"
               }`}
             >
@@ -103,9 +106,12 @@ export function Sidebar({
 
       <nav aria-label="Clauses in this contract" className="mt-3 hidden min-h-0 flex-1 flex-col lg:flex">
         <h2 className="px-1 text-base font-semibold">Clauses</h2>
-        <ol className="tree mt-1 ml-1.5 min-h-0 overflow-y-auto pr-1 pb-1">
+        <ol className="tree mt-1 ml-1.5 min-h-0 overflow-y-auto pr-1 pb-1 [scrollbar-color:#7a7980_transparent] [scrollbar-width:thin]">
           {clauses.map((clause) => {
             const label = clauseLabel(clause);
+            const states = labelStates(clause.findings, decisions);
+            const isDecided = states.length > 0 && states.every(({ open }) => !open);
+            const decided = [...new Set(states.flatMap((state) => state.decided))].join(", ");
             return (
               <li key={clause.id}>
                 <button
@@ -115,13 +121,19 @@ export function Sidebar({
                   onClick={() => onOpen(clause.id)}
                   className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-[0.9375rem] leading-snug text-[#dddce0] -outline-offset-2 hover:bg-charcoal-soft hover:text-white aria-current:bg-charcoal-soft aria-current:font-semibold aria-current:text-white"
                 >
-                  <span title={statusLabels[label].text} className={iconColour[label]}>
+                  <span title={`AI: ${statusLabels[label].text}`} className={isDecided ? "text-[#8d8b92]" : iconColour[label]}>
                     <StatusIcon status={label} className="size-4.5" />
                   </span>
                   <span className="min-w-0 flex-1 wrap-anywhere">
                     {clause.number}. {clause.title}
+                    {decided && (
+                      <span data-tree-decided className="block text-sm font-normal text-night-muted">
+                        {decided}
+                        {!isDecided && ", more to decide"}
+                      </span>
+                    )}
                   </span>
-                  <span className="sr-only">, {statusLabels[label].text}</span>
+                  <span className="sr-only">, AI label: {statusLabels[label].text}</span>
                 </button>
               </li>
             );

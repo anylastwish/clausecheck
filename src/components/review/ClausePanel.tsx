@@ -91,7 +91,7 @@ export function ClauseFindings({
             {clause.findings.length === 0 ? (
               <>
                 <div className="flex">
-                  <ClauseLabels clause={clause} />
+                  <ClauseLabels clause={clause} decisions={decisions} />
                 </div>
                 <p className="leading-relaxed whitespace-pre-line">{clause.text}</p>
                 <details>

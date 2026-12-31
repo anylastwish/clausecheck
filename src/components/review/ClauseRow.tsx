@@ -1,15 +1,26 @@
+import { DecisionTag } from "@/components/ui/DecisionTag";
 import { EscalateTag } from "@/components/ui/EscalateTag";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import type { Decisions } from "@/lib/decisions";
-import type { Clause } from "@/lib/reviewTypes";
+import { labelStates } from "@/lib/decisionView";
+import type { Clause, Finding } from "@/lib/reviewTypes";
 
-/** Every label found in the clause, most serious first. */
-export function ClauseLabels({ clause }: { clause: Clause }) {
-  const has = (label: "red" | "yellow") => clause.findings.some((finding) => finding.label === label);
+/** The AI's labels, most serious first, each with the decision beside it. */
+export function LabelsWithDecisions({ findings, decisions }: { findings: Finding[]; decisions: Decisions }) {
+  return labelStates(findings, decisions).map(({ label, open, decided }) => (
+    <span key={label} data-label={label} data-open={open} className="inline-flex flex-wrap items-center gap-1.5">
+      {decided.map((text) => (
+        <DecisionTag key={text} text={text} />
+      ))}
+      <StatusLabel status={label} quiet={!open} />
+    </span>
+  ));
+}
+
+export function ClauseLabels({ clause, decisions }: { clause: Clause; decisions: Decisions }) {
   return (
     <>
-      {has("red") && <StatusLabel status="red" />}
-      {has("yellow") && <StatusLabel status="yellow" />}
+      <LabelsWithDecisions findings={clause.findings} decisions={decisions} />
       {clause.findings.length === 0 && <StatusLabel status="green" />}
       {clause.findings.some((finding) => finding.escalateReason) && <EscalateTag />}
     </>
@@ -49,12 +60,12 @@ export function ClauseRow({
           </span>
         </span>
         <span className="flex flex-wrap items-center gap-2 pl-10 lg:justify-end lg:pl-0">
-          {total > 0 && (
+          {decided < total && (
             <span className="text-sm text-muted lg:mr-1">
               {decided} of {total} decided
             </span>
           )}
-          <ClauseLabels clause={clause} />
+          <ClauseLabels clause={clause} decisions={decisions} />
         </span>
       </button>
     </li>

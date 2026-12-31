@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DecisionTag } from "@/components/ui/DecisionTag";
 import { EscalateTag } from "@/components/ui/EscalateTag";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import { contractClause, type ContractPart } from "@/lib/contractView";
-import { decisionText, type Decisions } from "@/lib/decisions";
+import type { Decisions } from "@/lib/decisions";
+import { shortDecision } from "@/lib/decisionView";
 import type { Clause, Finding, ReviewResult } from "@/lib/reviewTypes";
 
 type OpenFinding = (clauseId: string, findingId: string) => void;
@@ -97,6 +99,7 @@ function Flagged({
   const [showOriginal, setShowOriginal] = useState(false);
   const { findings, changed } = part;
   const worst = findings.find(({ label }) => label === "red") ?? findings[0];
+  const isDecided = findings.every(({ id }) => decisions[id]);
   const showNew = changed && !showOriginal;
   return (
     <>
@@ -118,7 +121,7 @@ function Flagged({
             ),
           )
         ) : (
-          <mark className={`box-decoration-clone rounded-xs px-0.5 py-0.5 text-ink underline decoration-1 underline-offset-4 ${colour[worst.label]}`}>
+          <mark className={`box-decoration-clone rounded-xs px-0.5 py-0.5 text-ink underline decoration-1 underline-offset-4 ${isDecided ? "bg-page decoration-control" : colour[worst.label]}`}>
             {part.original}
           </mark>
         )}
@@ -153,9 +156,9 @@ function Chip({ clauseId, finding, decisions, onOpen }: { clauseId: string; find
       onClick={() => onOpen(clauseId, finding.id)}
       className="inline-flex min-h-8 cursor-pointer flex-wrap items-center gap-1 rounded align-middle leading-tight hover:brightness-95"
     >
-      <StatusLabel status={finding.label} />
+      {decision && <DecisionTag text={shortDecision[decision.kind]} />}
+      <StatusLabel status={finding.label} quiet={Boolean(decision)} />
       {finding.escalateReason && <EscalateTag />}
-      {decision && <span className="rounded border border-ink bg-white px-2 py-0.5 text-sm font-medium">{decisionText[decision.kind]}</span>}
       <span className="sr-only">: {finding.title}. Open this finding.</span>
     </button>
   );

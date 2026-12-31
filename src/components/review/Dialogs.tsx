@@ -7,7 +7,18 @@ import { Modal } from "./Modal";
 
 type OpenClause = (clauseId: string) => void;
 
-function ItemList({ title, items, onOpenClause }: { title: string; items: Item[]; onOpenClause: OpenClause }) {
+function ItemList({
+  title,
+  items,
+  quiet = false,
+  onOpenClause,
+}: {
+  title: string;
+  items: Item[];
+  /** true when these items are decided. */
+  quiet?: boolean;
+  onOpenClause: OpenClause;
+}) {
   if (items.length === 0) return null;
   return (
     <section className="mt-4">
@@ -28,7 +39,7 @@ function ItemList({ title, items, onOpenClause }: { title: string; items: Item[]
                 </span>
                 <span className="block font-medium">{finding.title}</span>
               </span>
-              <StatusLabel status={finding.label} />
+              <StatusLabel status={finding.label} quiet={quiet} />
             </button>
           </li>
         ))}
@@ -99,8 +110,8 @@ export function DownloadDialog({
         )}
 
         <ItemList title="Not decided, original wording stays" items={undecided} onOpenClause={onOpenClause} />
-        <ItemList title="Waiting for legal, original wording stays" items={forLegal} onOpenClause={onOpenClause} />
-        <ItemList title="Rejected or kept by you, original wording stays" items={rejected} onOpenClause={onOpenClause} />
+        <ItemList quiet title="Waiting for legal, original wording stays" items={forLegal} onOpenClause={onOpenClause} />
+        <ItemList quiet title="Rejected or kept by you, original wording stays" items={rejected} onOpenClause={onOpenClause} />
         {undecided.length + forLegal.length + rejected.length > 0 && (
           <p className="mt-3 text-sm text-muted">
             These points are not written in the Word file. You find them in the change summary.

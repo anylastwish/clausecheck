@@ -30,8 +30,16 @@ export function StatusIcon({ status, className = "size-4.5" }: { status: Status;
   );
 }
 
-export function StatusLabel({ status }: { status: Status }) {
+/** `quiet`: a person has decided, so the AI's label steps back and no longer asks for attention. */
+export function StatusLabel({ status, quiet = false }: { status: Status; quiet?: boolean }) {
   const { text, className } = statusLabels[status];
+  if (quiet)
+    return (
+      <span className="inline-flex items-center gap-1 py-1 text-sm whitespace-nowrap text-muted">
+        <StatusIcon status={status} className="size-4" />
+        AI: {text}
+      </span>
+    );
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-semibold whitespace-nowrap ${className}`}

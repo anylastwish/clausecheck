@@ -16,6 +16,7 @@ import {
   type LabelFilter,
 } from "@/lib/decisions";
 import type { RetryReason } from "@/lib/ai";
+import { reviewState } from "@/lib/decisionView";
 import { startLiveReview } from "@/lib/liveReview";
 import type { ReviewError, ReviewInput, ReviewProgress, ReviewResult } from "@/lib/reviewTypes";
 import { clauseEdits } from "@/lib/textEdits";
@@ -95,6 +96,7 @@ export function ReviewWorkspace({
   const decided = items.length - undecided.length;
   const unsaved = Object.values(drafts).filter((draft) => draft !== undefined).length;
   const changes = items.filter(({ finding }) => newWording(finding, decisions[finding.id])).length;
+  const state = reviewState(result, decisions);
   const hasWork = decided + unsaved > 0;
   const readsContract = tab === "Clauses" && view === "Contract";
   const sideBySide = readsContract && isWide;
@@ -261,6 +263,7 @@ export function ReviewWorkspace({
         tabList={tabList}
         changes={changes}
         clauses={result.clauses}
+        decisions={decisions}
         openClause={shownClause?.id ?? null}
         onOpen={open}
         goTo={goTo}
@@ -330,10 +333,10 @@ export function ReviewWorkspace({
                 <span
                   data-badge
                   className={`rounded-full border border-ink px-3 py-0.5 text-sm font-semibold ${
-                    undecided.length > 0 ? "text-ink" : "bg-ink text-white"
+                    state.ready ? "bg-ink text-white" : "text-ink"
                   }`}
                 >
-                  {undecided.length > 0 ? "In review" : "Ready"}
+                  {state.text}
                 </span>
                 <span className="hidden sm:inline">
                   {result.details.vendor ?? "Vendor not found"} and {result.details.customer ?? "customer not found"}
@@ -350,7 +353,7 @@ export function ReviewWorkspace({
             </p>
             <div className="flex w-full items-center gap-3 sm:w-auto">
               <AppButton
-              variant="primary"
+              variant={undecided.length > 0 ? "outline" : "primary"}
               className="flex-1 flex-wrap gap-y-0.5 py-1.5 sm:flex-none"
               onClick={() => {
                 setDownloadError(null);

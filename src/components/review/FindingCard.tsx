@@ -2,11 +2,11 @@
 
 import { useId, useState } from "react";
 import { EscalateTag } from "@/components/ui/EscalateTag";
-import { StatusLabel } from "@/components/ui/StatusLabel";
 import { playbookRules } from "@/data/playbook";
 import { decisionText, newWording, wordingProblem, type Decision } from "@/lib/decisions";
 import type { Finding } from "@/lib/reviewTypes";
 import { AppButton } from "./AppButton";
+import { LabelsWithDecisions } from "./ClauseRow";
 import { Diff, Wording } from "./Diff";
 import { Icon } from "./Icon";
 
@@ -87,8 +87,8 @@ export function FindingCard({
 
   return (
     <article aria-labelledby={`${id}-title`} data-finding={finding.id} className="card-inner p-4 md:p-5">
-      <div className="flex flex-wrap gap-2">
-        <StatusLabel status={finding.label} />
+      <div className="flex flex-wrap items-center gap-2">
+        <LabelsWithDecisions findings={[finding]} decisions={decision ? { [finding.id]: decision } : {}} />
         {finding.escalateReason && <EscalateTag />}
       </div>
       <h3 id={`${id}-title`} tabIndex={-1} className="mt-3 scroll-mt-4 text-lg font-semibold">
