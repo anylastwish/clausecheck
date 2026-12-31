@@ -44,3 +44,4 @@
 ## 2026-12-31 (session 4): review that kept loading
 - Reproduced the user's problem with a fake Google server, found and fixed bugs 12 and 13 on branch `fix-busy-google`. Added the backup model and the "trying again" notice.
 - 86 unit tests, lint, types and build passed. Browser tests with the fake server: sample, pasted text, own Word file, bad files, cancel, Try again, retry, saved example, Word download, 34 links on laptop and phone size. Real AI: one full review with the backup model only (50 s), one with the normal setup (44 s).
+- Merged into `main` and live. On the live site with real AI: sample review 33 s, cancel, and an invented Word file 20 s; both downloads were right. Google was not busy, so the notice and the backup model were not seen live.

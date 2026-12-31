@@ -13,7 +13,7 @@
 
 **To go back if the live site breaks:** in Vercel, open Deployments, pick the last good one and choose "Instant Rollback". No code changes. The version before the live review is commit `c4c3c18`.
 
-**Not tested on the live site:** cancel, a busy Google, the 240 s limit, visitor limits, an uploaded Word file and pasted text (tested on this computer, the 240 s limit only in a unit test), and a real phone.
+**Not tested on the live site:** a busy Google, the 240 s limit, visitor limits and pasted text (tested on this computer, the 240 s limit only in a unit test), and a real phone.
 
 The GitHub repo is public and stays public (user's decision, 2026-12-31), so everything in `brain/` can be read by anyone.
 
@@ -21,7 +21,8 @@ The GitHub repo is public and stays public (user's decision, 2026-12-31), so eve
 
 **Known limits**
 - Google is often busy (503 in 29 of 33 recorded runs on 2026-12-30). The backup model takes over; if both are busy the user sees the reason after about 45 s. A normal sample review takes about 45 s.
-- The backup model `gemini-3.1-flash-lite` is a little weaker (it missed the 2% interest in one real run) and Google switches it off on 2027-05-07. Replace it before then (`defaultBackupModel` in `src/lib/ai.ts`).
+- The Reviewer does not find every extra risk each time: the 2% late interest in clause 2 was missing in 2 of 3 real sample runs on 2026-12-31 (once with the backup model, once live, most likely with the main model). No rule covers interest, and clause 2 was red anyway.
+- Google switches the backup model `gemini-3.1-flash-lite` off on 2027-05-07. Replace it before then (`defaultBackupModel` in `src/lib/ai.ts`).
 - The Vercel logs were never read: no Vercel login on this computer, and the app logs nothing on purpose.
 - The AI can suggest clumsy wording. A person must read every suggestion.
 - The party name check needs names it can find: next to a defined term, with a legal form such as "Ltd.", found by the Reviewer, or written in the rulebook. A nickname could slip through. A contract without defined terms more often goes to a person.
