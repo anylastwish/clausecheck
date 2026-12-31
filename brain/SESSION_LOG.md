@@ -50,3 +50,8 @@
 - Moved the reference images to `context/images/meridian/` as the user asked (copies compared first, then the old folder and zip removed).
 - New branch `redesign`: shared style, sidebar, count ring, four Overview cards, Contract view, "Next undecided", finish summary, new start, progress, error and dialog screens. Agents, pipeline, API and Word export were not touched.
 - 90 unit tests, lint, types and build passed. Browser tests with the fake Google server passed, and nothing scrolls sideways from 320 to 1920 px. No real AI call was made.
+
+## 2026-12-31 (session 5, continued): review fixes and redesign, Stage 2
+- Five review page fixes, committed separately (`4ec581b`): decisions beside quieter labels, an honest "Ready", clear next step, compact progress line, governing law with the clause number.
+- New landing page: hero with a preview, the problem, the seven rules with a day slider, how it works, footer. The old landing parts and colours are removed.
+- 98 unit tests, lint, types and build passed. Browser tests with the fake Google server passed at 1366x768 and 1920x1080. No real AI call was made.

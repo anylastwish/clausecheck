@@ -59,3 +59,10 @@
 | "Could not be checked" is its own row in Risk by topic | Calling it "No rule covers this" would be wrong |
 | A search started outside the list clears the label filter | An old filter could hide every result |
 | The message after a decision is in the finding's card, not in a floating box | It is where the user just clicked, and it cannot cover anything |
+| Laptop and desktop only: 1366x768 and 1920x1080 | User's decision, 2026-12-31. The phone code stays as it is, but is no longer tested |
+| After a decision the AI's label stays, in grey, as "AI: Breaks a rule" | The user must see that the AI's view did not change, and that the point is no longer open. It never turns green |
+| "Ready" needs nothing undecided and nothing waiting for legal | User's rule. Download always works |
+| One orange button at a time: the next decision first, the download once everything is decided | It shows what to do next |
+| Governing law shows "Not checked, see clause N" when that clause could not be checked | "No place named" would claim something nobody checked |
+| The landing preview is made of the real parts, but switched off (`inert`) | It never goes out of date, and it is a picture, not controls |
+| Slider at 30 days or more shows no suggested wording | Nothing is wrong, so there is nothing to fix |
